@@ -7,6 +7,7 @@ import { PhoneEdit } from './PhoneEdit';
 import { useAuth } from '../hooks/useAuth';
 import { User, LogOut, Star, AlertCircle, Camera, X, MoreHorizontal, Settings, ArrowUpRight, ArrowLeft, ShieldCheck } from 'lucide-react';
 import axios from 'axios';
+import { ShopOrderProgress, shopOrderStatusLabel, formatShopDate, type ShopOrder } from './ShopifyOrderCard';
 import { convertHeicIfNeeded } from '../utils/api';
 import { PROFILE_SHORTCUTS } from '../config/nav';
 import {
@@ -40,6 +41,7 @@ export function Profile() {
         picks: 0,
     });
     const [latestOrder, setLatestOrder] = useState<Purchase | null>(null);
+    const [latestShopOrder, setLatestShopOrder] = useState<ShopOrder | null>(null);
     const [menuOpen, setMenuOpen] = useState(false);
 
     useEffect(() => {
@@ -64,22 +66,28 @@ export function Profile() {
                 const token = localStorage.getItem('token');
                 const API_URL = import.meta.env.VITE_API_URL?.replace('/auth', '') || 'https://mused-backend.onrender.com/api';
 
-                const [picksRes, purchasesRes] = await Promise.all([
+                const [picksRes, purchasesRes, shopRes] = await Promise.all([
                     axios.get(`${API_URL}/users/picks`, { headers: { Authorization: `Bearer ${token}` } }),
                     // Orders are optional here — don't let a failure blank out the other counts
                     axios.get(`${API_URL}/clothing/my-purchases`, { headers: { Authorization: `Bearer ${token}` } })
                         .catch(() => ({ data: { success: false, data: [] } })),
+                    // Orders paid through the Shopify checkout (also optional)
+                    axios.get(`${API_URL}/shopify/orders`, { headers: { Authorization: `Bearer ${token}` } })
+                        .catch(() => ({ data: { success: false, data: [] } })),
                 ]);
 
                 const purchases: Purchase[] = purchasesRes.data.success ? purchasesRes.data.data : [];
+                const shopOrders: ShopOrder[] = shopRes.data.success ? shopRes.data.data : [];
 
                 setActivityCounts({
-                    orders: purchases.length,
+                    orders: purchases.length + shopOrders.length,
                     picks: picksRes.data.success ? picksRes.data.data.length : 0,
                 });
 
                 // Track the most recent order that hasn't arrived yet, else the most recent one
                 setLatestOrder(purchases.find((p) => p.trackingStatus !== 'delivered') || purchases[0] || null);
+                // Newest first from the API; skip cancelled ones
+                setLatestShopOrder(shopOrders.find((o) => o.status !== 'cancelled') || null);
             } catch (error) {
                 console.error('Error fetching activity counts:', error);
             }
@@ -299,6 +307,11 @@ export function Profile() {
         return null;
     }
 
+    // Show the shop order block when it is newer than the latest other order (or the only one)
+    const showShop =
+        !!latestShopOrder &&
+        (!latestOrder || new Date(latestShopOrder.createdAt).getTime() > new Date(latestOrder.purchasedAt).getTime());
+
     return (
         <div className="font-inter">
             <main className="min-h-screen bg-white">
@@ -346,36 +359,36 @@ export function Profile() {
                             </button>
 
                             <div className="relative">
-                            <button
-                                onClick={() => setMenuOpen((v) => !v)}
-                                className="flex h-10 w-10 items-center justify-center rounded-full bg-black/30 text-cream backdrop-blur-sm transition-colors hover:bg-black/50"
-                                aria-label="More options"
-                            >
-                                <MoreHorizontal size={18} />
-                            </button>
+                                <button
+                                    onClick={() => setMenuOpen((v) => !v)}
+                                    className="flex h-10 w-10 items-center justify-center rounded-full bg-black/30 text-cream backdrop-blur-sm transition-colors hover:bg-black/50"
+                                    aria-label="More options"
+                                >
+                                    <MoreHorizontal size={18} />
+                                </button>
 
-                            {menuOpen && (
-                                <>
-                                    <div className="fixed inset-0 z-10" onClick={() => setMenuOpen(false)} />
-                                    <div className="absolute right-0 top-12 z-20 w-48 overflow-hidden rounded-2xl bg-white py-2 shadow-xl">
-                                        <button
-                                            onClick={() => { setMenuOpen(false); navigate('/settings'); }}
-                                            className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm text-plum-dark transition-colors hover:bg-plum-dark/5"
-                                        >
-                                            <Settings size={16} />
-                                            Settings
-                                        </button>
-                                        <button
-                                            onClick={handleLogout}
-                                            className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm text-[#C9614E] transition-colors hover:bg-[#C9614E]/5"
-                                        >
-                                            <LogOut size={16} />
-                                            Logout
-                                        </button>
-                                    </div>
-                                </>
-                            )}
-                        </div>
+                                {menuOpen && (
+                                    <>
+                                        <div className="fixed inset-0 z-10" onClick={() => setMenuOpen(false)} />
+                                        <div className="absolute right-0 top-12 z-20 w-48 overflow-hidden rounded-2xl bg-white py-2 shadow-xl">
+                                            <button
+                                                onClick={() => { setMenuOpen(false); navigate('/settings'); }}
+                                                className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm text-plum-dark transition-colors hover:bg-plum-dark/5"
+                                            >
+                                                <Settings size={16} />
+                                                Settings
+                                            </button>
+                                            <button
+                                                onClick={handleLogout}
+                                                className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm text-[#C9614E] transition-colors hover:bg-[#C9614E]/5"
+                                            >
+                                                <LogOut size={16} />
+                                                Logout
+                                            </button>
+                                        </div>
+                                    </>
+                                )}
+                            </div>
                         </div>
                     </div>
 
@@ -544,8 +557,49 @@ export function Profile() {
                         )}
                     </div>
 
+                    {/* Shop order (paid through Shopify) — shown when it is the most recent */}
+                    {showShop && latestShopOrder && (
+                        <div className="mb-10">
+                            <div className="mb-4 flex items-center justify-between">
+                                <h2 className="font-kaldera text-lg text-plum-dark">Track your order</h2>
+                                <Link
+                                    to="/my-orders"
+                                    className="flex items-center gap-1 text-sm text-plum/50 transition-colors hover:text-plum-dark"
+                                >
+                                    See all
+                                    <ArrowUpRight size={14} />
+                                </Link>
+                            </div>
+
+                            <Link
+                                to="/my-orders"
+                                className="block rounded-[1.75rem] border border-plum-dark/8 bg-white p-5 shadow-[0_8px_24px_rgba(61,16,40,0.06)] transition-shadow hover:shadow-[0_12px_28px_rgba(61,16,40,0.1)]"
+                            >
+                                <div className="mb-5 flex items-center gap-4">
+                                    {latestShopOrder.items[0]?.image && (
+                                        <img
+                                            src={latestShopOrder.items[0].image}
+                                            alt=""
+                                            className="h-14 w-14 shrink-0 rounded-xl object-cover"
+                                        />
+                                    )}
+                                    <div className="min-w-0">
+                                        <h3 className="truncate font-kaldera text-base text-plum-dark">
+                                            {latestShopOrder.items[0]?.title}
+                                            {latestShopOrder.items.length > 1 ? ` + ${latestShopOrder.items.length - 1} more` : ''}
+                                        </h3>
+                                        <p className="text-xs text-plum/50">
+                                            Order {latestShopOrder.orderName} · {formatShopDate(latestShopOrder.createdAt)} · {shopOrderStatusLabel(latestShopOrder)}
+                                        </p>
+                                    </div>
+                                </div>
+                                <ShopOrderProgress order={latestShopOrder} compact />
+                            </Link>
+                        </div>
+                    )}
+
                     {/* Order tracking — latest order at a glance */}
-                    {latestOrder && (
+                    {latestOrder && !showShop && (
                         <div className="mb-10">
                             <div className="mb-4 flex items-center justify-between">
                                 <h2 className="font-kaldera text-lg text-plum-dark">Track your order</h2>

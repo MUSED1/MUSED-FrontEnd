@@ -291,6 +291,8 @@ export function ShopifyTest() {
     const pay = async () => {
         setCheckoutError('');
         setPaying(true);
+        // Opened inside the click so popup blockers allow it; filled in once the link exists.
+        const payTab = window.open('', '_blank');
         try {
             const chosen = quote?.rates.find(r => r.title === selectedRate);
             const res = await axios.post(
@@ -302,8 +304,17 @@ export function ShopifyTest() {
                 },
                 { headers: authHeader() }
             );
-            window.location.href = res.data.checkoutUrl;
+            const { checkoutUrl, orderRef } = res.data;
+            if (payTab && orderRef) {
+                // Shopify's payment page opens in the new tab; this tab waits on our confirmation page.
+                payTab.location.href = checkoutUrl;
+                navigate(`/order-confirmation/${orderRef}`);
+            } else {
+                payTab?.close();
+                window.location.href = checkoutUrl;
+            }
         } catch (err) {
+            payTab?.close();
             setCheckoutError(errMsg(err));
             setPaying(false);
         }

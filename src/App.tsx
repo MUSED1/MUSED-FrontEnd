@@ -70,6 +70,8 @@ const StyleCheck = lazy(() => import('./components/StyleCheck').then(m => ({ def
 const PartnerWithUs = lazy(() => import('./components/PartnerWithUs').then(m => ({ default: m.PartnerWithUs })))
 const Enquiries = lazy(() => import('./components/Enquiries').then(m => ({ default: m.Enquiries })))
 const ShopifyTest = lazy(() => import('./components/ShopifyTest').then(m => ({ default: m.ShopifyTest })))
+const ShopifyOrderConfirmation = lazy(() => import('./components/ShopifyOrderConfirmation').then(m => ({ default: m.ShopifyOrderConfirmation })));
+
 import { useAuth } from './hooks/useAuth';
 
 function ScrollToTop() {
@@ -175,7 +177,7 @@ export function App() {
                         <Route path="/shop" element={<BrandsShop />} />
                         <Route path="/shipping-estimate" element={<ShippingEstimate />} />
                         <Route path="/shopify-test" element={<ShopifyTest />} />
-
+                        <Route path="/order-confirmation/:ref" element={<ShopifyOrderConfirmation />} />
                     </Routes>
                 </Suspense>
             </Router>
