@@ -310,7 +310,7 @@ export function Profile() {
     // Show the shop order block when it is newer than the latest other order (or the only one)
     const showShop =
         !!latestShopOrder &&
-        (!latestOrder || new Date(latestShopOrder.createdAt).getTime() > new Date(latestOrder.purchasedAt).getTime());
+        (!latestOrder || new Date(latestShopOrder.createdAt).getTime() > new Date(latestOrder.purchasedAt ?? 0).getTime());
 
     return (
         <div className="font-inter">
