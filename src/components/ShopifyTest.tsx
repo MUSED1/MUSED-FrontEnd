@@ -80,8 +80,19 @@ interface Rate {
     currencyCode: string;
 }
 
+interface BrandShipping {
+    vendor: string;
+    zone: string;
+    title: string;
+    amount: string;
+    transit: string | null;
+}
+
 interface Quote {
     diagnosis?: 'province' | 'address' | 'zone' | null;
+    ratesExpected?: boolean;
+    blocked?: { vendor: string; reason: 'no-profile' | 'no-country'; message: string }[];
+    brandShipping?: BrandShipping[];
     currency: string;
     subtotal: string;
     shipping: string;
@@ -101,6 +112,9 @@ const emptyForm = {
     zip: '',
     countryCode: ''
 };
+
+// Optional: set VITE_CONTACT_EMAIL to turn "contact us" into a mailto link.
+const CONTACT_EMAIL = import.meta.env.VITE_CONTACT_EMAIL as string | undefined;
 
 const authHeader = () => ({ Authorization: `Bearer ${localStorage.getItem('token')}` });
 
@@ -297,7 +311,11 @@ export function ShopifyTest() {
 
     if (authLoading || !isAuthenticated) return null;
 
-    const canPay = !!quote && (quote.rates.length === 0 || !!selectedRate) && !paying;
+    const canPay =
+        !!quote &&
+        !quote.blocked?.length &&
+        (!quote.ratesExpected || quote.rates.length === 0 || !!selectedRate) &&
+        !paying;
 
     return (
         <div className="font-sans">
@@ -493,7 +511,42 @@ export function ShopifyTest() {
 
                                     {quote && (
                                         <div className="space-y-3">
-                                            {quote.rates.length === 0 ? (
+                                            {/* Brand shipping profiles (e.g. Sessa), priced from the brand's own rate table */}
+                                            {quote.brandShipping?.map(b => (
+                                                <div
+                                                    key={b.vendor}
+                                                    className="flex items-start justify-between gap-3 rounded-2xl border border-plum-dark/15 px-4 py-2.5 text-sm"
+                                                >
+                                                    <span>
+                                                        <span className="block text-plum-dark">
+                                                            {b.vendor} · {b.title}
+                                                        </span>
+                                                        <span className="block text-xs text-plum/50">
+                                                            {b.zone}
+                                                            {b.transit ? ` · ${b.transit}` : ''}
+                                                        </span>
+                                                    </span>
+                                                    <span className="shrink-0">
+                                                        {Number(b.amount) === 0 ? 'Free' : money(b.amount, quote.currency)}
+                                                    </span>
+                                                </div>
+                                            ))}
+
+                                            {quote.blocked?.map(b => (
+                                                <p key={`${b.vendor}-${b.reason}`} className="rounded-2xl bg-[#C9614E]/10 p-3 text-xs text-[#C9614E]">
+                                                    {b.message} Please{' '}
+                                                    {CONTACT_EMAIL ? (
+                                                        <a href={`mailto:${CONTACT_EMAIL}`} className="underline">
+                                                            contact us
+                                                        </a>
+                                                    ) : (
+                                                        'contact us'
+                                                    )}{' '}
+                                                    and we'll see what we can do.
+                                                </p>
+                                            ))}
+
+                                            {quote.ratesExpected && (quote.rates.length === 0 ? (
                                                 <p className="rounded-2xl bg-[#C9A96E]/15 p-3 text-xs text-plum-dark">
                                                     {quote.diagnosis === 'province'
                                                         ? 'Add your state / province. Many countries (Mexico, US, Canada, Australia...) need it before shipping rates can be calculated.'
@@ -529,7 +582,7 @@ export function ShopifyTest() {
                                                         </label>
                                                     ))}
                                                 </div>
-                                            )}
+                                            ))}
 
                                             <div className="space-y-1 border-t border-plum-dark/10 pt-3 text-sm text-plum-dark">
                                                 <div className="flex justify-between"><span>Subtotal</span><span>{money(quote.subtotal, quote.currency)}</span></div>
