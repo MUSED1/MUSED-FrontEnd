@@ -1,5 +1,5 @@
 // App.tsx
-import { useState, useEffect, lazy, Suspense } from 'react'
+import { useEffect, lazy, Suspense } from 'react'
 import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom'
 import { AuthProvider } from './context'
 // import { Header } from './components/Header'
@@ -10,7 +10,7 @@ import { MusedLanding } from './components/MusedLanding'
 // import { JoinWsb } from './components/JoinWsb.tsx'
 // import { HowItWorks } from './components/HowItWorks.tsx'
 // import { Footer } from './components/Footer'
-import { LoadingScreen } from './components/LoadingScreen'
+import { LeanHome } from './lean/LeanHome'
 // import { Collections } from './components/Collections'
 const Diner = lazy(() => import('./components/Diner').then(m => ({ default: m.Diner })))
 const About = lazy(() => import('./components/About').then(m => ({ default: m.About })))
@@ -72,7 +72,6 @@ const Enquiries = lazy(() => import('./components/Enquiries').then(m => ({ defau
 const ShopifyTest = lazy(() => import('./components/ShopifyTest').then(m => ({ default: m.ShopifyTest })))
 const ShopifyOrderConfirmation = lazy(() => import('./components/ShopifyOrderConfirmation').then(m => ({ default: m.ShopifyOrderConfirmation })));
 
-import { useAuth } from './hooks/useAuth';
 
 function ScrollToTop() {
     const { pathname } = useLocation();
@@ -84,39 +83,16 @@ function ScrollToTop() {
     return null;
 }
 
-function HomePage() {
-    const { isAuthenticated } = useAuth();
-
-    if (isAuthenticated) {
-        return <Feed />;
-    }
-
-    return <MusedLanding />;
-}
-
 export function App() {
-    const [isLoading, setIsLoading] = useState(true);
-
-    useEffect(() => {
-        // Set to 3500ms to match LoadingScreen animation duration
-        const timer = setTimeout(() => {
-            setIsLoading(false);
-        }, 3500); // 👈 Actualizado a 3.5 segundos
-
-        return () => clearTimeout(timer);
-    }, []);
-
-    if (isLoading) {
-        return <LoadingScreen />;
-    }
-
     return (
         <AuthProvider>
             <Router>
                 <ScrollToTop />
                 <Suspense fallback={<div className="min-h-screen" />}>
                     <Routes>
-                        <Route path="/" element={<HomePage />} />
+                        <Route path="/" element={<LeanHome />} />
+                        <Route path="/waitlist" element={<MusedLanding />} />
+                        <Route path="/feed" element={<Feed />} />
                         <Route path="/login" element={<Login />} />
                         <Route path="/signup" element={<Signup />} />
                         <Route path="/events" element={<Events />} />
