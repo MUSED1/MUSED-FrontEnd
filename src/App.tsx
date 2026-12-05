@@ -1,6 +1,6 @@
 // App.tsx
 import { useEffect, lazy, Suspense } from 'react'
-import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom'
+import { BrowserRouter as Router, Routes, Route, useLocation, Navigate, useParams, useNavigationType } from 'react-router-dom'
 import { AuthProvider } from './context'
 // import { Header } from './components/Header'
 // import { Hero } from './components/Hero'
@@ -11,9 +11,21 @@ import { MusedLanding } from './components/MusedLanding'
 // import { HowItWorks } from './components/HowItWorks.tsx'
 // import { Footer } from './components/Footer'
 import { LeanHome } from './lean/LeanHome'
+import { LeanShop } from './lean/LeanShop'
+import { LeanProduct } from './lean/LeanProduct'
+import { LeanEvents } from './lean/LeanEvents'
+import { LeanAbout } from './lean/LeanAbout'
+import { LeanBrands } from './lean/LeanBrands'
+
+// /shop became /wardrobe: send old links (and their filters) to the new address
+function ShopRedirect() {
+    const { handle } = useParams()
+    const { search } = useLocation()
+    return <Navigate to={`/wardrobe${handle ? `/${handle}` : ''}${search}`} replace />
+}
 // import { Collections } from './components/Collections'
 const Diner = lazy(() => import('./components/Diner').then(m => ({ default: m.Diner })))
-const About = lazy(() => import('./components/About').then(m => ({ default: m.About })))
+// const About = lazy(() => import('./components/About').then(m => ({ default: m.About })))
 const FirstDinner = lazy(() => import('./components/FirstDinner').then(m => ({ default: m.FirstDinner })))
 const ClothingUploadForm = lazy(() => import('./components/ClothingUploadForm').then(m => ({ default: m.ClothingUploadForm })))
 const AdminClothing = lazy(() => import('./components/AdminClothing').then(m => ({ default: m.AdminClothing })))
@@ -21,7 +33,7 @@ const DinnerCollectionTwo = lazy(() => import('./components/DinnerCollectionTwo'
 const Confirmation = lazy(() => import('./components/Confirmation').then(m => ({ default: m.Confirmation })))
 const SimpleImageUpload = lazy(() => import('./components/SimpleImageUpload').then(m => ({ default: m.SimpleImageUpload })))
 const SecondDinner = lazy(() => import('./components/SecondDinner').then(m => ({ default: m.SecondDinner })))
-const Events = lazy(() => import('./components/Events').then(m => ({ default: m.Events })))
+// const Events = lazy(() => import('./components/Events').then(m => ({ default: m.Events })))
 const EventDetail = lazy(() => import('./components/EventDetail').then(m => ({ default: m.EventDetail })))
 // import { Collection } from './components/Collection'
 // import { ThePics } from './components/ThePics'
@@ -59,7 +71,8 @@ const SellerLogin = lazy(() => import('./components/SellerLogin.tsx').then(m => 
 const SellerSignup = lazy(() => import('./components/SellerSignup.tsx').then(m => ({ default: m.SellerSignup })))
 import { RequireSeller } from './components/RequireSeller';
 const BrandDashboard = lazy(() => import('./components/BrandDashboard').then(m => ({ default: m.BrandDashboard })))
-const BrandsShop = lazy(() => import('./components/BrandsShop').then(m => ({ default: m.BrandsShop })))
+// Replaced by the lean shop (src/lean/LeanShop.tsx)
+// const BrandsShop = lazy(() => import('./components/BrandsShop').then(m => ({ default: m.BrandsShop })))
 const ShippingEstimate = lazy(() => import('./components/ShippingEstimate').then(m => ({ default: m.ShippingEstimate })))
 const Feed = lazy(() => import('./components/Feed').then(m => ({ default: m.Feed })))
 const Closet = lazy(() => import('./components/Closet').then(m => ({ default: m.Closet })))
@@ -67,7 +80,7 @@ const ClosetAddItem = lazy(() => import('./components/ClosetAddItem').then(m => 
 const ClosetItemDetail = lazy(() => import('./components/ClosetItemDetail').then(m => ({ default: m.ClosetItemDetail })))
 const ClosetOutfitDetail = lazy(() => import('./components/ClosetOutfitDetail').then(m => ({ default: m.ClosetOutfitDetail })))
 const StyleCheck = lazy(() => import('./components/StyleCheck').then(m => ({ default: m.StyleCheck })))
-const PartnerWithUs = lazy(() => import('./components/PartnerWithUs').then(m => ({ default: m.PartnerWithUs })))
+// const PartnerWithUs = lazy(() => import('./components/PartnerWithUs').then(m => ({ default: m.PartnerWithUs })))
 const Enquiries = lazy(() => import('./components/Enquiries').then(m => ({ default: m.Enquiries })))
 const ShopifyTest = lazy(() => import('./components/ShopifyTest').then(m => ({ default: m.ShopifyTest })))
 const ShopifyOrderConfirmation = lazy(() => import('./components/ShopifyOrderConfirmation').then(m => ({ default: m.ShopifyOrderConfirmation })));
@@ -75,10 +88,13 @@ const ShopifyOrderConfirmation = lazy(() => import('./components/ShopifyOrderCon
 
 function ScrollToTop() {
     const { pathname } = useLocation();
+    const navType = useNavigationType();
 
     useEffect(() => {
+        // The wardrobe puts you back where you were when you go Back to it
+        if (navType === 'POP' && pathname === '/wardrobe') return;
         window.scrollTo(0, 0);
-    }, [pathname]);
+    }, [pathname, navType]);
 
     return null;
 }
@@ -95,11 +111,11 @@ export function App() {
                         <Route path="/feed" element={<Feed />} />
                         <Route path="/login" element={<Login />} />
                         <Route path="/signup" element={<Signup />} />
-                        <Route path="/events" element={<Events />} />
+                        <Route path="/events" element={<LeanEvents />} />
                         <Route path="/events/next" element={<EventDetail />} />
                         {/* <Route path="/collections" element={<Collections />} /> */}
                         <Route path="/diner" element={<Diner />} />
-                        <Route path="/about" element={<About />} />
+                        <Route path="/about" element={<LeanAbout />} />
                         <Route path="/first-dinner" element={<FirstDinner />} />
                         <Route path="/second-dinner" element={<SecondDinner />} />
                         <Route path="/upload" element={<ClothingUploadForm />} />
@@ -144,13 +160,17 @@ export function App() {
                         <Route path="/wishlist" element={<WishlistHK />} />
                         <Route path="/staff/redeem" element={<StaffRedeem />} />
                         <Route path="/admin/brands" element={<AdminBrands />} />
-                        <Route path="/partner-with-us" element={<PartnerWithUs />} />
+                        <Route path="/partner-with-us" element={<LeanBrands />} />
                         <Route path="/enquiries" element={<Enquiries />} />
                         <Route path="/seller/login" element={<SellerLogin />} />
                         <Route path="/seller/signup" element={<SellerSignup />} />
                         <Route path="/brand" element={<RequireSeller><MyBrand /></RequireSeller>} />
                         <Route path="/brand/dashboard" element={<RequireSeller><BrandDashboard /></RequireSeller>} />
-                        <Route path="/shop" element={<BrandsShop />} />
+                        <Route path="/wardrobe" element={<LeanShop />} />
+                        <Route path="/wardrobe/:handle" element={<LeanProduct />} />
+                        {/* Old shop links still work */}
+                        <Route path="/shop" element={<ShopRedirect />} />
+                        <Route path="/shop/:handle" element={<ShopRedirect />} />
                         <Route path="/shipping-estimate" element={<ShippingEstimate />} />
                         <Route path="/shopify-test" element={<ShopifyTest />} />
                         <Route path="/order-confirmation/:ref" element={<ShopifyOrderConfirmation />} />

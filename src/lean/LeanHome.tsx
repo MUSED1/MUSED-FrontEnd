@@ -1,5 +1,5 @@
 // lean/LeanHome.tsx
-// Home: a full-bleed photo fading into the plum with the shop and world
+// Home: a full-bleed photo fading into the plum with the wardrobe and world
 // buttons in thumb reach, the labels drifting across, three invitation
 // cards dealt out on scroll, then the idea.
 import { Link } from 'react-router-dom';
@@ -10,7 +10,7 @@ import { LogoFlow } from './LogoFlow';
 import './lean.css';
 
 const CARDS: DealtCard[] = [
-    { n: 'I', title: 'Shop the pieces', note: 'Clothes, jewellery and bags from labels worth knowing. Every piece hand-picked.', to: '/shop', cta: 'Find your next obsession' },
+    { n: 'I', title: 'Explore the wardrobe', note: 'Clothes, jewellery and bags from labels worth knowing. Every piece hand-picked.', to: '/wardrobe', cta: 'Find your next obsession' },
     { n: 'II', title: 'Come to an evening', note: 'Small rooms in Hong Kong, New York and London. By invitation.', to: '/events', cta: 'See the evenings' },
     { n: 'III', title: 'Bring your brand', note: 'Making something special? We take on a few new labels each season.', to: '/partner-with-us', cta: 'Apply to join' },
 ];
@@ -45,7 +45,7 @@ export function LeanHome() {
                             A selection of statement pieces from up-and-rising designers around the world. For those who dress to express, not to blend&nbsp;in.
                         </p>
                         <div className="mt-8 flex flex-col sm:flex-row gap-3 max-w-md sm:max-w-none">
-                            <Link to="/shop" className="group lean-btn lean-btn-cream justify-between sm:justify-start py-4 sm:py-[0.8rem]">
+                            <Link to="/wardrobe" className="group lean-btn lean-btn-cream justify-between sm:justify-start py-4 sm:py-[0.8rem]">
                                 Find your next obsession <Arrow />
                             </Link>
                             <Link to="/events" className="group lean-btn lean-btn-line-light justify-between sm:justify-start py-4 sm:py-[0.8rem]">

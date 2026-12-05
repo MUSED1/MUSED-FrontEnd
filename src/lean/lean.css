@@ -295,3 +295,87 @@
     .lean-flow-track { flex-wrap: wrap; justify-content: center; width: auto; }
     .lean-flow-track li[aria-hidden] { display: none; }
 }
+
+/* ── Shop ── */
+/* Intro photo: phones fade it into the plum below; larger screens fade it
+   in from the left, where the heading sits */
+.lean-shop-veil {
+    background: linear-gradient(to bottom,
+        rgba(61, 16, 40, 0) 0%,
+        rgba(61, 16, 40, 0) 55%,
+        rgba(61, 16, 40, 0.45) 78%,
+        rgb(61, 16, 40) 100%);
+}
+@media (min-width: 768px) {
+    .lean-shop-veil {
+        background: linear-gradient(to right,
+            rgb(61, 16, 40) 0%,
+            rgba(61, 16, 40, 0.85) 14%,
+            rgba(61, 16, 40, 0.55) 30%,
+            rgba(61, 16, 40, 0.25) 48%,
+            rgba(61, 16, 40, 0.08) 66%,
+            rgba(61, 16, 40, 0) 80%);
+    }
+}
+
+/* The filter bar sticks just under the 57px header */
+.lean-shop-bar { top: 57px; }
+.lean-chips { scrollbar-width: none; }
+.lean-chips::-webkit-scrollbar { display: none; }
+
+/* Product details: a quiet +/− toggle and readable description text */
+.lean-details summary { list-style: none; }
+.lean-details summary::-webkit-details-marker { display: none; }
+.lean-details-mark { position: relative; width: 11px; height: 11px; }
+.lean-details-mark::before,
+.lean-details-mark::after {
+    content: '';
+    position: absolute;
+    left: 0; right: 0; top: 5px;
+    height: 1px;
+    background: currentColor;
+    transition: transform 0.3s ease;
+}
+.lean-details-mark::after { transform: rotate(90deg); }
+.lean-details[open] .lean-details-mark::after { transform: rotate(0deg); }
+.lean-prose p + p, .lean-prose ul, .lean-prose ol { margin-top: 0.75em; }
+.lean-prose ul { list-style: disc; padding-left: 1.2em; }
+.lean-prose ol { list-style: decimal; padding-left: 1.2em; }
+.lean-prose a { text-decoration: underline; text-underline-offset: 2px; }
+.lean-prose strong, .lean-prose b { font-weight: 700; }
+
+/* Events: a slow band of photos from the tables */
+.lean-moments-track {
+    padding-inline: 1.25rem;
+    animation: lean-moments 140s linear infinite;
+}
+.lean-moments:hover .lean-moments-track {
+    animation-play-state: paused;
+}
+@keyframes lean-moments {
+    to { transform: translateX(-50%); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .lean-moments { overflow-x: auto; }
+    .lean-moments-track { animation: none; }
+}
+
+/* Events hero on phones: keep the face clear, fade only below it */
+@media (max-width: 767px) {
+    .lean-events-veil {
+        background: linear-gradient(to bottom,
+            rgba(61, 16, 40, 0.25) 0%,
+            rgba(61, 16, 40, 0.10) 30%,
+            rgba(61, 16, 40, 0.18) 50%,
+            rgba(61, 16, 40, 0.55) 68%,
+            rgba(61, 16, 40, 0.88) 84%,
+            rgb(61, 16, 40) 100%);
+    }
+}
+@media (min-width: 768px) {
+    .lean-events-veil {
+        background:
+            linear-gradient(to top, rgb(61, 16, 40) 0%, rgba(61, 16, 40, 0.5) 10%, rgba(61, 16, 40, 0) 26%),
+            linear-gradient(to right, rgb(61, 16, 40) 0%, rgba(61, 16, 40, 0.55) 7%, rgba(61, 16, 40, 0.12) 18%, rgba(61, 16, 40, 0) 30%);
+    }
+}

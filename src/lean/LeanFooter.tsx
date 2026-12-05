@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import { MusedLogo } from './MusedLogo';
 
 const COLUMNS = [
-    { title: 'Shop', links: [{ to: '/shop', label: 'All pieces' }] },
+    { title: 'Wardrobe', links: [{ to: '/wardrobe', label: 'All pieces' }] },
     { title: 'Meet', links: [{ to: '/events', label: 'Evenings' }, { to: '/events/next', label: 'Request an invite' }] },
     { title: 'Us', links: [{ to: '/about', label: 'About' }, { to: '/partner-with-us', label: 'For brands' }] },
     {
