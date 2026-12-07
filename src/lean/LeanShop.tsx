@@ -144,7 +144,7 @@ export function LeanShop() {
                                       <div className="h-3 w-3/4 bg-plum/10 mt-2" />
                                   </li>
                               ))
-                            : pieces.map((p) => <PieceCard key={p.id} p={p} currency={shop.currency} fromWardrobe />)}
+                            : pieces.map((p) => <PieceCard key={p.id} p={p} currency={shop.currency} wardrobeDepth={1} />)}
                     </ul>
                 )}
 

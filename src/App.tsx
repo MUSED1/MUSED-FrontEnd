@@ -16,6 +16,7 @@ import { LeanProduct } from './lean/LeanProduct'
 import { LeanEvents } from './lean/LeanEvents'
 import { LeanAbout } from './lean/LeanAbout'
 import { LeanBrands } from './lean/LeanBrands'
+import { LeanProfile } from './lean/LeanProfile'
 
 // /shop became /wardrobe: send old links (and their filters) to the new address
 function ShopRedirect() {
@@ -46,7 +47,7 @@ const MyPicks = lazy(() => import('./components/MyPicks').then(m => ({ default: 
 const MyReservations = lazy(() => import('./components/MyReservations').then(m => ({ default: m.MyReservations })))
 const MyOrders = lazy(() => import('./components/MyOrders').then(m => ({ default: m.MyOrders })))
 const AccountSettings = lazy(() => import('./components/AccountSettings').then(m => ({ default: m.AccountSettings })))
-const Profile = lazy(() => import('./components/Profile').then(m => ({ default: m.Profile })))
+// const Profile = lazy(() => import('./components/Profile').then(m => ({ default: m.Profile })))
 const OAuthSuccess = lazy(() => import('./components/OAuthSuccess').then(m => ({ default: m.OAuthSuccess })))
 const Terms = lazy(() => import('./components/Terms').then(m => ({ default: m.Terms })))
 const Privacy = lazy(() => import('./components/Privacy').then(m => ({ default: m.Privacy })))
@@ -116,6 +117,7 @@ export function App() {
                         {/* <Route path="/collections" element={<Collections />} /> */}
                         <Route path="/diner" element={<Diner />} />
                         <Route path="/about" element={<LeanAbout />} />
+                        <Route path="/profile" element={<LeanProfile />} />
                         <Route path="/first-dinner" element={<FirstDinner />} />
                         <Route path="/second-dinner" element={<SecondDinner />} />
                         <Route path="/upload" element={<ClothingUploadForm />} />
@@ -137,7 +139,8 @@ export function App() {
                         <Route path="/my-reservations" element={<MyReservations />} />
                         <Route path="/my-orders" element={<MyOrders />} />
                         <Route path="/settings" element={<AccountSettings />} />
-                        <Route path="/profile" element={<Profile />} />
+                        {/* Replaced by the lean profile (src/lean/LeanProfile.tsx) */}
+                        {/* <Route path="/profile" element={<Profile />} /> */}
                         <Route path="/oauth-success" element={<OAuthSuccess />} />
                         {/* Legal Pages */}
                         <Route path="/terms" element={<Terms />} />

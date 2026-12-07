@@ -1,14 +1,17 @@
 // lean/PieceCard.tsx
 // One piece in a grid: photo, label, name and price, linking to its page.
 import { Link } from 'react-router-dom';
+import { HeartButton } from './HeartButton';
 import { formatPrice, isSoldOut, priceOf, sized, type ShopProduct } from './shopData';
 
-export function PieceCard({ p, currency, fromWardrobe = false }: { p: ShopProduct; currency: string; fromWardrobe?: boolean }) {
+// wardrobeDepth: how many pages back the wardrobe is, so a piece page can
+// return to the previous piece or straight to the wardrobe where you were
+export function PieceCard({ p, currency, wardrobeDepth }: { p: ShopProduct; currency: string; wardrobeDepth?: number }) {
     const price = priceOf(p);
     const soldOut = isSoldOut(p);
     return (
-        <li>
-            <Link to={`/wardrobe/${p.handle}`} state={fromWardrobe ? { fromWardrobe: true } : undefined} className="group block">
+        <li className="relative">
+            <Link to={`/wardrobe/${p.handle}`} state={wardrobeDepth ? { wardrobeDepth } : undefined} className="group block">
                 <div className="relative aspect-[3/4] overflow-hidden bg-[#F5F2ED] border border-plum/10">
                     <img
                         src={sized(p.image!.url, 600)}
@@ -31,6 +34,13 @@ export function PieceCard({ p, currency, fromWardrobe = false }: { p: ShopProduc
                     </p>
                 )}
             </Link>
+            {p.image && (
+                <HeartButton
+                    piece={{ handle: p.handle, title: p.title, vendor: p.vendor ?? null, image: p.image.url, price: price ? price.min : null, currency }}
+                    className="absolute right-2 top-2 h-9 w-9 rounded-full bg-[#F9F0DC]/85 backdrop-blur text-plum"
+                    size={18}
+                />
+            )}
         </li>
     );
 }

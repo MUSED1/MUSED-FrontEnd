@@ -7,6 +7,8 @@ import { useAuth } from '../hooks/useAuth';
 import { MusedLogo } from './MusedLogo';
 import { BagDrawer } from './BagDrawer';
 import { bag, useBag } from './bag';
+import { HeartIcon } from './HeartButton';
+import { LOOKBOOK, useSaved } from './saved';
 
 const LEAN_NAV = [
     { to: '/wardrobe', label: 'Wardrobe' },
@@ -20,7 +22,13 @@ export function LeanHeader() {
     const { pathname } = useLocation();
     const { isAuthenticated } = useAuth();
     const { count } = useBag();
-    const account = isAuthenticated ? { to: '/feed', label: 'Account' } : { to: '/login', label: 'Log in' };
+    const { count: savedCount } = useSaved();
+    // Lookbook phase: no bag or log-in, just the visitor's own pieces
+    const account = LOOKBOOK
+        ? { to: '/profile', label: 'Your pieces' }
+        : isAuthenticated
+          ? { to: '/feed', label: 'Account' }
+          : { to: '/login', label: 'Log in' };
 
     useEffect(() => setOpen(false), [pathname]);
     useEffect(() => {
@@ -55,10 +63,24 @@ export function LeanHeader() {
                 <div className="ml-auto md:ml-0 flex items-stretch">
                     <Link
                         to={account.to}
-                        className="hidden md:flex items-center px-6 border-l border-cream/15 lean-label text-[11px] hover:bg-plum transition-colors"
+                        className={`${LOOKBOOK ? 'hidden' : 'hidden md:flex'} items-center px-6 border-l border-cream/15 lean-label text-[11px] hover:bg-plum transition-colors`}
                     >
                         {account.label}
                     </Link>
+                    {LOOKBOOK ? (
+                    <Link
+                        to="/profile"
+                        className="relative flex items-center px-5 md:px-6 border-l border-cream/15 hover:bg-plum transition-colors"
+                        aria-label={savedCount ? `Your pieces, ${savedCount}` : 'Your pieces'}
+                    >
+                        <HeartIcon size={23} />
+                        {savedCount > 0 && (
+                            <span className="absolute top-1/2 left-1/2 ml-[5px] -mt-[17px] inline-flex items-center justify-center min-w-[17px] h-[17px] px-1 rounded-full bg-cream text-plum-dark text-[10px] leading-none font-medium">
+                                {savedCount}
+                            </span>
+                        )}
+                    </Link>
+                    ) : (
                     <button
                         type="button"
                         onClick={() => bag.open()}
@@ -72,6 +94,7 @@ export function LeanHeader() {
                             </span>
                         )}
                     </button>
+                    )}
                     <Link to="/wardrobe" className="group hidden sm:flex items-center gap-3 px-7 border-l border-cream/15">
                         <span className="lean-display text-[17px] lean-underline">Find your next obsession</span>
                         <ArrowRight />
@@ -120,7 +143,7 @@ export function LeanHeader() {
                 </div>
             )}
         </header>
-        <BagDrawer />
+        {!LOOKBOOK && <BagDrawer />}
         </>
     );
 }
