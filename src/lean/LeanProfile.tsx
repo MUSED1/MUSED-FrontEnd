@@ -7,11 +7,13 @@ import { LeanHeader } from './LeanHeader';
 import { LeanFooter } from './LeanFooter';
 import { HeartButton } from './HeartButton';
 import { formatPrice, sized } from './shopData';
-import { saved, useSaved, type SavedPiece } from './saved';
+import { lastContact, saved, useSaved, type SavedPiece } from './saved';
 import './lean.css';
 
 export function LeanProfile() {
     const { liked, reserved } = useSaved();
+    // The first name they gave when pre-reserving, if any
+    const [firstName] = useState(() => lastContact().name.trim().split(/\s+/)[0] ?? '');
     const [tab, setTab] = useState<'liked' | 'reserved'>(() => (reserved.length && !liked.length ? 'reserved' : 'liked'));
 
     return (
@@ -21,8 +23,10 @@ export function LeanProfile() {
             <section className="bg-plum-dark text-cream">
                 <div className="mx-auto max-w-[1400px] px-5 md:px-6 pt-9 pb-9 md:pt-16 md:pb-14">
                     <p className="lean-label text-[10px] opacity-70">Your profile</p>
-                    <h1 className="lean-display text-[40px] md:text-[64px] leading-[1] mt-3">Your pieces.</h1>
-                    <p className="text-[14px] mt-4 opacity-75">Saved on this device.</p>
+                    <h1 className="lean-display text-[40px] md:text-[64px] leading-[1] mt-3">
+                        {firstName ? `${firstName}’s pieces.` : 'Your pieces.'}
+                    </h1>
+                    <p className="text-[14px] mt-4 opacity-75">Kept here for you.</p>
                 </div>
             </section>
 
