@@ -4,6 +4,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { API_CONFIG } from '../utils/api';
+import { Mused } from './Mused';
 
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
@@ -108,7 +109,7 @@ export function WaitlistForm({ id = 'waitlist-email', tone = 'light' }: { id?: s
                     className={`mt-[3px] h-[18px] w-[18px] shrink-0 cursor-pointer ${dark ? 'accent-[#FFF0C8]' : 'accent-[#5B1B3A]'}`}
                 />
                 <span className="text-[14px] leading-relaxed opacity-85">
-                    I'd like to receive emails from MUSED about launches, emerging brands, events, and new collections. I can unsubscribe anytime.
+                    I'd like to receive emails from <Mused /> about launches, emerging brands, events, and new collections. I can unsubscribe anytime.
                 </span>
             </label>
 

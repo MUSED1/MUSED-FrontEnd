@@ -7,60 +7,14 @@ import { Link } from 'react-router-dom';
 import { LeanHeader } from './LeanHeader';
 import { LeanFooter } from './LeanFooter';
 import { JoinPopup } from './JoinPopup';
+import { DINNERS, cld } from './dinners';
 import './lean.css';
+import { withMused } from './Mused';
 
 // Pre-registering means joining the waiting list, in a pop-up on this page
 
-// Cloudinary resizes on request
-const cld = (url: string, w: number) => url.replace('/upload/', `/upload/w_${w},q_auto,f_auto/`);
 
-const PAST = [
-    {
-        n: 'V',
-        title: 'Fifth Dinner',
-        place: 'Hong Kong',
-        year: '2026',
-        note: 'The one where east met west',
-        image: 'https://res.cloudinary.com/dapfjngt2/image/upload/v1782104109/WhatsApp_Image_2026-06-21_at_10.05.50_PM_1_gdfqvo.jpg',
-        to: '/fifth-dinner',
-    },
-    {
-        n: 'IV',
-        title: 'Fourth Dinner',
-        place: 'New York',
-        year: '2026',
-        note: 'The one where we celebrated our biggest milestone yet',
-        image: 'https://res.cloudinary.com/dapfjngt2/image/upload/v1777850352/mused-clothing/ugb3kphrjxuzr9kd5gpp.jpg',
-        to: '/fourth-dinner',
-    },
-    {
-        n: 'III',
-        title: 'Third Dinner',
-        place: 'Hong Kong',
-        year: '2025',
-        note: 'The one in the former Victoria Prison',
-        image: 'https://res.cloudinary.com/dapfjngt2/image/upload/v1774682644/WhatsApp_Image_2026-03-28_at_12.37.30_AM_ow9yhs.jpg',
-        to: '/third-dinner',
-    },
-    {
-        n: 'II',
-        title: 'Second Dinner',
-        place: 'Hong Kong',
-        year: '2025',
-        note: 'The one where we opened MUSED to everyone',
-        image: 'https://res.cloudinary.com/dapfjngt2/image/upload/v1774682835/WhatsApp_Image_2026-03-28_at_12.37.31_AM_1_tyuldc.jpg',
-        to: '/second-dinner',
-    },
-    {
-        n: 'I',
-        title: 'First Dinner',
-        place: 'Hong Kong',
-        year: '2024',
-        note: 'The first table. The one where it all started.',
-        image: '/dinnerimages/fd1.jpeg',
-        to: '/first-dinner',
-    },
-];
+const PAST = DINNERS;
 
 const HERO = PAST[0].image;
 
@@ -74,7 +28,7 @@ export function LeanEvents() {
 
             {/* ── Hero: the last dinner fading into the plum ── */}
             <section className="bg-plum-dark text-cream relative overflow-hidden">
-                <div className="relative flex items-end min-h-[calc(88svh-57px)] md:min-h-[78vh]">
+                <div className="relative flex items-end min-h-[calc(74svh-57px)] md:min-h-[66vh]">
                     <div className="absolute inset-x-0 top-0 h-[80%] md:h-auto md:inset-y-0 md:left-auto md:w-[50%]">
                         <img
                             src={cld(HERO, 1800)}
@@ -85,13 +39,13 @@ export function LeanEvents() {
                         <div className="lean-hero-veil lean-events-veil absolute inset-0" />
                     </div>
 
-                    <div className="relative w-full mx-auto max-w-[1400px] px-5 md:px-6 pb-[max(1.75rem,env(safe-area-inset-bottom))] md:pb-20 lean-fade">
+                    <div className="relative w-full mx-auto max-w-[1400px] px-5 md:px-6 pb-[max(1.75rem,env(safe-area-inset-bottom))] md:pb-14 lean-fade">
                         <p className="lean-label text-[10px] opacity-75">Evenings · Hong Kong · New York · London</p>
                         <h1 className="lean-display text-[38px] md:text-[60px] lg:text-[76px] leading-[1] mt-4">
                             Step into our world.
                         </h1>
                         <p className="text-[15px] md:text-[16px] leading-relaxed mt-5 max-w-md opacity-80 [text-wrap:pretty]">
-                            An excuse to dress up, discover independent minds and meet people worth knowing. Consider yourself&nbsp;invited.
+                            An excuse to dress up, discover creative minds &amp; meet new people. Consider yourself&nbsp;invited.
                         </p>
                         <div className="mt-8 flex flex-col sm:flex-row gap-3 max-w-md sm:max-w-none">
                             <button type="button" onClick={() => setJoinOpen(true)} className="group lean-btn lean-btn-cream justify-between sm:justify-start py-4 sm:py-[0.8rem]"
@@ -107,23 +61,22 @@ export function LeanEvents() {
             </section>
 
             {/* ── The next evening ── */}
-            <section className="mx-auto max-w-[1400px] px-5 md:px-6 py-14 md:py-24">
+            <section className="mx-auto max-w-[1400px] px-5 md:px-6 py-10 md:py-16">
                 <div className="grid md:grid-cols-12 gap-8 md:gap-12 items-center">
                     <div className="md:col-span-5">
                         <p className="lean-label text-[10px] opacity-60">Next evening</p>
                         <h2 className="lean-display text-[40px] md:text-[56px] leading-[1.02] mt-3">
                             Drinks, Dinners
                             <br />
-                            &amp; Gathers.
+                            &amp; Get Togethers.
                         </h2>
                     </div>
                     <div className="md:col-span-6 md:col-start-7">
                         <p className="lean-label text-[10px]">
-                            <span className="inline-block border border-plum px-3 py-1.5">Date to be announced</span>
+                            <span className="inline-block border border-plum bg-plum text-cream px-3 py-1.5">Date to be announced</span>
                         </p>
                         <p className="text-[16px] md:text-[17px] leading-relaxed mt-5 [text-wrap:pretty]">
-                            An excuse to wear your favourite statement piece, meet the minds behind the brands and sit next to someone you
-                            haven&rsquo;t met&nbsp;yet.
+                            An excuse to wear your favourite statement piece, meet the minds behind the brands and take a seat next to a new&nbsp;face.
                         </p>
                         <p className="text-[16px] md:text-[17px] leading-relaxed mt-4 [text-wrap:pretty]">
                             From Hong Kong to New York, and now London. Wherever we go, there&rsquo;s a seat at our&nbsp;table.
@@ -141,7 +94,7 @@ export function LeanEvents() {
             </section>
 
             {/* ── Past evenings: swipe on phones, a row on desktop ── */}
-            <section id="past" className="border-t border-plum/15 scroll-mt-[57px] pt-14 md:pt-20 pb-6">
+            <section id="past" className="border-t border-plum/15 scroll-mt-[57px] pt-10 md:pt-14 pb-6">
                 <div className="mx-auto max-w-[1400px] px-5 md:px-6 flex items-end justify-between">
                     <div>
                         <p className="lean-label text-[10px] opacity-60">Past evenings</p>
@@ -150,7 +103,7 @@ export function LeanEvents() {
                     <p className="md:hidden lean-label text-[9px] opacity-50 pb-2">Swipe</p>
                 </div>
 
-                <ul className="lean-chips mt-8 md:mt-12 flex md:grid md:grid-cols-5 gap-3 md:gap-6 overflow-x-auto snap-x snap-mandatory scroll-px-5 px-5 md:px-6 md:mx-auto md:max-w-[1400px] pb-2">
+                <ul className="lean-chips mt-8 md:mt-9 flex md:grid md:grid-cols-5 gap-3 md:gap-6 overflow-x-auto snap-x snap-mandatory scroll-px-5 px-5 md:px-6 md:mx-auto md:max-w-[1400px] pb-2">
                     {PAST.map((e) => (
                         <li key={e.n} className="snap-start shrink-0 w-[72%] sm:w-[44%] md:w-auto">
                             <Link to={e.to} className="group block">
@@ -168,8 +121,8 @@ export function LeanEvents() {
                                 <p className="lean-label text-[9px] opacity-60 mt-4">
                                     {e.place} · {e.year}
                                 </p>
-                                <p className="lean-display text-[20px] leading-snug mt-1">{e.title}</p>
-                                <p className="text-[14px] leading-snug mt-1 opacity-75">{e.note}</p>
+                                <p className="lean-display text-[20px] leading-snug mt-1">{withMused(e.title)}</p>
+                                <p className="text-[14px] leading-snug mt-1 opacity-75">{withMused(e.note)}</p>
                             </Link>
                         </li>
                     ))}
@@ -206,7 +159,7 @@ function Moments({ onJoin }: { onJoin: () => void }) {
     }, [open]);
 
     return (
-        <section className="bg-plum-dark text-cream py-14 md:py-20 overflow-hidden">
+        <section className="bg-plum-dark text-cream py-10 md:py-14 overflow-hidden">
             <div className="mx-auto max-w-[1400px] px-5 md:px-6 text-center">
                 <p className="lean-label text-[10px] opacity-60">Behind the scenes</p>
                 <h2 className="lean-display text-[34px] md:text-[44px] leading-[1.05] mt-3">
@@ -214,7 +167,7 @@ function Moments({ onJoin }: { onJoin: () => void }) {
                 </h2>
             </div>
 
-            <div className="lean-moments mt-10 md:mt-12">
+            <div className="lean-moments mt-8 md:mt-9">
                 <div className="lean-moments-track flex w-max gap-3 md:gap-4">
                     {[...photos, ...photos].map((src, i) => (
                         <button
@@ -232,7 +185,7 @@ function Moments({ onJoin }: { onJoin: () => void }) {
                 </div>
             </div>
 
-            <div className="mt-12 text-center px-5">
+            <div className="mt-9 text-center px-5">
                 <button type="button" onClick={onJoin} className="group lean-btn lean-btn-cream py-4 sm:py-[0.8rem]">
                     Join the next table <Arrow />
                 </button>

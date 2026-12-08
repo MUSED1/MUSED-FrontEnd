@@ -17,6 +17,12 @@ import { LeanEvents } from './lean/LeanEvents'
 import { LeanAbout } from './lean/LeanAbout'
 import { LeanBrands } from './lean/LeanBrands'
 import { LeanProfile } from './lean/LeanProfile'
+import { LeanLegal } from './lean/LeanLegal'
+import { LeanDinner } from './lean/LeanDinner'
+import { LeanLabel } from './lean/LeanLabel'
+import { LeanLabels } from './lean/LeanLabels'
+// Lookbook phase: old customer account pages open "Your pieces" instead
+import { LOOKBOOK } from './lean/saved'
 
 // /shop became /wardrobe: send old links (and their filters) to the new address
 function ShopRedirect() {
@@ -27,13 +33,15 @@ function ShopRedirect() {
 // import { Collections } from './components/Collections'
 const Diner = lazy(() => import('./components/Diner').then(m => ({ default: m.Diner })))
 // const About = lazy(() => import('./components/About').then(m => ({ default: m.About })))
-const FirstDinner = lazy(() => import('./components/FirstDinner').then(m => ({ default: m.FirstDinner })))
+// Replaced by src/lean/LeanDinner.tsx
+// const FirstDinner = lazy(() => import('./components/FirstDinner').then(m => ({ default: m.FirstDinner })))
 const ClothingUploadForm = lazy(() => import('./components/ClothingUploadForm').then(m => ({ default: m.ClothingUploadForm })))
 const AdminClothing = lazy(() => import('./components/AdminClothing').then(m => ({ default: m.AdminClothing })))
 const DinnerCollectionTwo = lazy(() => import('./components/DinnerCollectionTwo').then(m => ({ default: m.DinnerCollectionTwo })))
 const Confirmation = lazy(() => import('./components/Confirmation').then(m => ({ default: m.Confirmation })))
 const SimpleImageUpload = lazy(() => import('./components/SimpleImageUpload').then(m => ({ default: m.SimpleImageUpload })))
-const SecondDinner = lazy(() => import('./components/SecondDinner').then(m => ({ default: m.SecondDinner })))
+// Replaced by src/lean/LeanDinner.tsx
+// const SecondDinner = lazy(() => import('./components/SecondDinner').then(m => ({ default: m.SecondDinner })))
 // const Events = lazy(() => import('./components/Events').then(m => ({ default: m.Events })))
 const EventDetail = lazy(() => import('./components/EventDetail').then(m => ({ default: m.EventDetail })))
 // import { Collection } from './components/Collection'
@@ -49,21 +57,25 @@ const MyOrders = lazy(() => import('./components/MyOrders').then(m => ({ default
 const AccountSettings = lazy(() => import('./components/AccountSettings').then(m => ({ default: m.AccountSettings })))
 // const Profile = lazy(() => import('./components/Profile').then(m => ({ default: m.Profile })))
 const OAuthSuccess = lazy(() => import('./components/OAuthSuccess').then(m => ({ default: m.OAuthSuccess })))
-const Terms = lazy(() => import('./components/Terms').then(m => ({ default: m.Terms })))
-const Privacy = lazy(() => import('./components/Privacy').then(m => ({ default: m.Privacy })))
-const WaitlistTerms = lazy(() => import('./components/WaitlistTerms').then(m => ({ default: m.WaitlistTerms })))
+// Replaced by the lean legal pages (src/lean/LeanLegal.tsx)
+// const Terms = lazy(() => import('./components/Terms').then(m => ({ default: m.Terms })))
+// const Privacy = lazy(() => import('./components/Privacy').then(m => ({ default: m.Privacy })))
+// const WaitlistTerms = lazy(() => import('./components/WaitlistTerms').then(m => ({ default: m.WaitlistTerms })))
 const CollectionsM = lazy(() => import('./components/CollectionsM').then(m => ({ default: m.CollectionsM })))
 const CollectionsNY = lazy(() => import('./components/CollectionsNY').then(m => ({ default: m.CollectionsNY })))
 const AdminReservations = lazy(() => import('./components/AdminReservations').then(m => ({ default: m.AdminReservations })))
-const ThirdDinner = lazy(() => import('./components/ThirdDinner').then(m => ({ default: m.ThirdDinner })))
+// Replaced by src/lean/LeanDinner.tsx
+// const ThirdDinner = lazy(() => import('./components/ThirdDinner').then(m => ({ default: m.ThirdDinner })))
 const OAuthCallback = lazy(() => import('./components/OAuthCallback').then(m => ({ default: m.OAuthCallback })))
 const SubmissionSuccess = lazy(() => import('./components/SubsmissionSuccess').then(m => ({ default: m.SubmissionSuccess })))
 const AdminPickups = lazy(() => import('./components/AdminPickups.tsx').then(m => ({ default: m.AdminPickups })))
-const FourthDinner = lazy(() => import('./components/FourthDinner').then(m => ({ default: m.FourthDinner })))
+// Replaced by src/lean/LeanDinner.tsx
+// const FourthDinner = lazy(() => import('./components/FourthDinner').then(m => ({ default: m.FourthDinner })))
 const ForgotPassword = lazy(() => import('./components/ForgotPassword').then(m => ({ default: m.ForgotPassword })))
 const ResetPassword = lazy(() => import('./components/ForgotPassword').then(m => ({ default: m.ResetPassword })))
 const CollectionsHK = lazy(() => import('./components/CollectionsHK').then(m => ({ default: m.CollectionsHK })))
-const FifthDinner = lazy(() => import('./components/FifthDinner').then(m => ({ default: m.FifthDinner })))
+// Replaced by src/lean/LeanDinner.tsx
+// const FifthDinner = lazy(() => import('./components/FifthDinner').then(m => ({ default: m.FifthDinner })))
 const WishlistHK = lazy(() => import('./components/WishlistHK').then(m => ({ default: m.WishlistHK })))
 const StaffRedeem = lazy(() => import('./components/StaffRedeem').then(m => ({ default: m.StaffRedeem })))
 const MyBrand = lazy(() => import('./components/MyBrand').then(m => ({ default: m.MyBrand })))
@@ -88,14 +100,27 @@ const ShopifyOrderConfirmation = lazy(() => import('./components/ShopifyOrderCon
 
 
 function ScrollToTop() {
-    const { pathname } = useLocation();
+    const { pathname, key } = useLocation();
     const navType = useNavigationType();
+
+    // Remember how far down each page was when you leave it
+    useEffect(() => {
+        const save = () => sessionStorage.setItem(`scroll:${key}`, String(window.scrollY));
+        window.addEventListener('scroll', save, { passive: true });
+        return () => window.removeEventListener('scroll', save);
+    }, [key]);
 
     useEffect(() => {
         // The wardrobe puts you back where you were when you go Back to it
         if (navType === 'POP' && pathname === '/wardrobe') return;
+        // Going Back elsewhere: return to the same spot on that page
+        const saved = navType === 'POP' ? Number(sessionStorage.getItem(`scroll:${key}`)) : 0;
+        if (saved > 0) {
+            requestAnimationFrame(() => window.scrollTo(0, saved));
+            return;
+        }
         window.scrollTo(0, 0);
-    }, [pathname, navType]);
+    }, [pathname, navType, key]);
 
     return null;
 }
@@ -109,7 +134,7 @@ export function App() {
                     <Routes>
                         <Route path="/" element={<LeanHome />} />
                         <Route path="/waitlist" element={<MusedLanding />} />
-                        <Route path="/feed" element={<Feed />} />
+                        <Route path="/feed" element={LOOKBOOK ? <Navigate to="/profile" replace /> : <Feed />} />
                         <Route path="/login" element={<Login />} />
                         <Route path="/signup" element={<Signup />} />
                         <Route path="/events" element={<LeanEvents />} />
@@ -118,8 +143,10 @@ export function App() {
                         <Route path="/diner" element={<Diner />} />
                         <Route path="/about" element={<LeanAbout />} />
                         <Route path="/profile" element={<LeanProfile />} />
-                        <Route path="/first-dinner" element={<FirstDinner />} />
-                        <Route path="/second-dinner" element={<SecondDinner />} />
+                        <Route path="/labels" element={<LeanLabels />} />
+                        <Route path="/labels/:slug" element={<LeanLabel />} />
+                        <Route path="/first-dinner" element={<LeanDinner key="I" n="I" />} />
+                        <Route path="/second-dinner" element={<LeanDinner key="II" n="II" />} />
                         <Route path="/upload" element={<ClothingUploadForm />} />
                         <Route path="/admin/clothing" element={<AdminClothing />} />
                         <Route path="/dinner-collection-two" element={<DinnerCollectionTwo />} />
@@ -129,38 +156,38 @@ export function App() {
                         {/* <Route path="/the-pics" element={<ThePics />} /> */}
                         {/* <Route path="/faq" element={<FAQ />} /> */}
                         {/* <Route path="/reachout" element={<Reachout />} /> */}
-                        <Route path="/closet" element={<Closet />} />
-                        <Route path="/closet/add" element={<ClosetAddItem />} />
-                        <Route path="/closet/outfit/:outfitId" element={<ClosetOutfitDetail />} />
-                        <Route path="/closet/:id" element={<ClosetItemDetail />} />
-                        <Route path="/style-check" element={<StyleCheck />} />
-                        <Route path="/my-uploads" element={<MyUploads />} />
-                        <Route path="/my-picks" element={<MyPicks />} />
-                        <Route path="/my-reservations" element={<MyReservations />} />
-                        <Route path="/my-orders" element={<MyOrders />} />
-                        <Route path="/settings" element={<AccountSettings />} />
+                        <Route path="/closet" element={LOOKBOOK ? <Navigate to="/profile" replace /> : <Closet />} />
+                        <Route path="/closet/add" element={LOOKBOOK ? <Navigate to="/profile" replace /> : <ClosetAddItem />} />
+                        <Route path="/closet/outfit/:outfitId" element={LOOKBOOK ? <Navigate to="/profile" replace /> : <ClosetOutfitDetail />} />
+                        <Route path="/closet/:id" element={LOOKBOOK ? <Navigate to="/profile" replace /> : <ClosetItemDetail />} />
+                        <Route path="/style-check" element={LOOKBOOK ? <Navigate to="/profile" replace /> : <StyleCheck />} />
+                        <Route path="/my-uploads" element={LOOKBOOK ? <Navigate to="/profile" replace /> : <MyUploads />} />
+                        <Route path="/my-picks" element={LOOKBOOK ? <Navigate to="/profile" replace /> : <MyPicks />} />
+                        <Route path="/my-reservations" element={LOOKBOOK ? <Navigate to="/profile" replace /> : <MyReservations />} />
+                        <Route path="/my-orders" element={LOOKBOOK ? <Navigate to="/profile" replace /> : <MyOrders />} />
+                        <Route path="/settings" element={LOOKBOOK ? <Navigate to="/profile" replace /> : <AccountSettings />} />
                         {/* Replaced by the lean profile (src/lean/LeanProfile.tsx) */}
                         {/* <Route path="/profile" element={<Profile />} /> */}
                         <Route path="/oauth-success" element={<OAuthSuccess />} />
                         {/* Legal Pages */}
-                        <Route path="/terms" element={<Terms />} />
-                        <Route path="/privacy" element={<Privacy />} />
-                        <Route path="/cookies" element={<Privacy />} />
-                        <Route path="/waitlist-terms" element={<WaitlistTerms />} />
+                        <Route path="/terms" element={<LeanLegal page="terms" />} />
+                        <Route path="/privacy" element={<LeanLegal page="privacy" />} />
+                        <Route path="/cookies" element={<LeanLegal page="privacy" />} />
+                        <Route path="/waitlist-terms" element={<LeanLegal page="waitlist" />} />
                         <Route path="/collections-m" element={<CollectionsM />} />
                         <Route path="/admin/reservations" element={<AdminReservations />} />
                         <Route path="/collections-ny" element={<CollectionsNY />} />
 
-                        <Route path="/third-dinner" element={<ThirdDinner />} />
+                        <Route path="/third-dinner" element={<LeanDinner key="III" n="III" />} />
                         <Route path="/oauth/callback" element={<OAuthCallback />} />
                         <Route path="/submission-success" element={<SubmissionSuccess />} />
                         <Route path="/admin/pickups" element={<AdminPickups />} />
-                        <Route path="/fourth-dinner" element={<FourthDinner />} />
+                        <Route path="/fourth-dinner" element={<LeanDinner key="IV" n="IV" />} />
                         <Route path="/forgot-password" element={<ForgotPassword />} />
                         <Route path="/reset-password" element={<ResetPassword />} />
                         <Route path="/collections-hk" element={<CollectionsHK />} />
-                        <Route path="/fifth-dinner" element={<FifthDinner />} />
-                        <Route path="/wishlist" element={<WishlistHK />} />
+                        <Route path="/fifth-dinner" element={<LeanDinner key="V" n="V" />} />
+                        <Route path="/wishlist" element={LOOKBOOK ? <Navigate to="/profile" replace /> : <WishlistHK />} />
                         <Route path="/staff/redeem" element={<StaffRedeem />} />
                         <Route path="/admin/brands" element={<AdminBrands />} />
                         <Route path="/partner-with-us" element={<LeanBrands />} />

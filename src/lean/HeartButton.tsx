@@ -1,6 +1,7 @@
 // lean/HeartButton.tsx
 // Like / unlike a piece. A fine-line heart that fills in plum when liked.
-import { saved, useSaved, type SavedPiece } from './saved';
+// The first like asks for the visitor's details (see askToLike).
+import { askToLike, saved, useSaved, type SavedPiece } from './saved';
 
 export function HeartButton({ piece, className = '', size = 20 }: { piece: SavedPiece; className?: string; size?: number }) {
     const { isLiked } = useSaved();
@@ -11,7 +12,8 @@ export function HeartButton({ piece, className = '', size = 20 }: { piece: Saved
             onClick={(e) => {
                 e.preventDefault();
                 e.stopPropagation();
-                saved.toggleLike(piece);
+                if (on) saved.toggleLike(piece);
+                else askToLike(piece);
             }}
             aria-pressed={on}
             aria-label={on ? `Unlike ${piece.title}` : `Like ${piece.title}`}

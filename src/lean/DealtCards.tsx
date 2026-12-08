@@ -61,22 +61,22 @@ function FlipCard({ card: c, i, total }: { card: DealtCard; i: number; total: nu
         <li ref={ref} className={`lean-card ${seen ? 'is-flipped' : ''}`} style={{ '--i': i, '--n': total } as React.CSSProperties}>
             <div className="lean-card-inner">
                 <Link to={c.to} className="group lean-card-face">
-                    <DecoFan className="mx-auto w-14 opacity-80" />
-                    <span className="lean-label text-[10px] mt-5 opacity-60">{c.n}</span>
-                    <span className="lean-display text-[34px] leading-[1.05] mt-2">{c.title}</span>
-                    <span className="text-[14px] leading-relaxed mt-3 opacity-80 max-w-[16rem]">{c.note}</span>
-                    <span className="mt-auto pt-8 inline-flex items-center gap-2 lean-display text-[16px]">
+                    <DecoFan className="hidden md:block shrink-0 mx-auto w-14 opacity-80" />
+                    <span className="lean-label text-[10px] md:mt-5 opacity-60">{c.n}</span>
+                    <span className="lean-display text-[27px] md:text-[34px] leading-[1.05] mt-1 md:mt-2">{c.title}</span>
+                    <span className="text-[14px] leading-snug md:leading-relaxed mt-1.5 md:mt-3 opacity-80 max-w-[18rem] md:max-w-[16rem] [text-wrap:balance]">{c.note}</span>
+                    <span className="mt-auto pt-3 md:pt-8 inline-flex items-center gap-2 lean-display text-[16px]">
                         <span className="lean-underline">{c.cta}</span>
                         <svg width="20" height="8" viewBox="0 0 22 8" fill="none" aria-hidden="true" className="transition-transform duration-500 group-hover:translate-x-1">
                             <path d="M0 4h21M17.5 0.5 21 4l-3.5 3.5" stroke="currentColor" strokeWidth="0.9" />
                         </svg>
                     </span>
-                    <DecoFan className="mx-auto w-8 mt-6 opacity-50" />
+                    <DecoFan className="hidden md:block shrink-0 mx-auto w-8 mt-6 opacity-50" />
                 </Link>
                 <div className="lean-card-back" aria-hidden="true">
-                    <DecoFan className="w-16 opacity-70" />
-                    <MusedLogo className="text-[46px] mt-6" label="" />
-                    <span className="lean-label text-[9px] mt-6 opacity-60">{c.n}</span>
+                    <DecoFan className="w-10 md:w-16 opacity-70" />
+                    <MusedLogo className="text-[34px] md:text-[46px] mt-3 md:mt-6" label="" />
+                    <span className="lean-label text-[9px] mt-3 md:mt-6 opacity-60">{c.n}</span>
                 </div>
             </div>
         </li>

@@ -8,10 +8,12 @@ import { MusedLogo } from './MusedLogo';
 import { BagDrawer } from './BagDrawer';
 import { bag, useBag } from './bag';
 import { HeartIcon } from './HeartButton';
+import { LikePopup } from './LikePopup';
 import { LOOKBOOK, useSaved } from './saved';
 
 const LEAN_NAV = [
     { to: '/wardrobe', label: 'Wardrobe' },
+    { to: '/labels', label: 'The labels' },
     { to: '/events', label: 'Events' },
     { to: '/about', label: 'About' },
     { to: '/partner-with-us', label: 'For brands' },
@@ -112,7 +114,12 @@ export function LeanHeader() {
             </div>
 
             {open && (
-                <div id="lean-menu" className="fixed inset-0 z-50 bg-plum-dark text-cream flex flex-col md:hidden">
+                <div
+                    id="lean-menu"
+                    className="fixed inset-0 z-50 bg-plum-dark text-cream flex flex-col md:hidden"
+                    // Any link closes the menu, even one to the page already open
+                    onClick={(e) => (e.target as HTMLElement).closest('a') && setOpen(false)}
+                >
                     <div className="flex h-14 items-stretch border-b border-cream/15">
                         <Link to="/" aria-label="MUSED 852, home" className="flex items-center px-5">
                             <MusedLogo className="text-[21px]" label="" />
@@ -143,7 +150,7 @@ export function LeanHeader() {
                 </div>
             )}
         </header>
-        {!LOOKBOOK && <BagDrawer />}
+        {LOOKBOOK ? <LikePopup /> : <BagDrawer />}
         </>
     );
 }

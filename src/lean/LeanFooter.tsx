@@ -1,11 +1,13 @@
 // lean/LeanFooter.tsx
-// Four short link columns, then the logo set huge.
+// Four short link columns, then the logo, kept modest.
+import { useCallback, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { MusedLogo } from './MusedLogo';
+import { JoinPopup } from './JoinPopup';
 
 const COLUMNS = [
-    { title: 'Wardrobe', links: [{ to: '/wardrobe', label: 'All pieces' }] },
-    { title: 'Meet', links: [{ to: '/events', label: 'Evenings' }, { to: '/events/next', label: 'Request an invite' }] },
+    { title: 'Wardrobe', links: [{ to: '/wardrobe', label: 'All pieces' }, { to: '/labels', label: 'The labels' }] },
+    { title: 'Meet', links: [{ to: '/events', label: 'Evenings' }, { join: true, label: 'Request an invite' }] },
     { title: 'Us', links: [{ to: '/about', label: 'About' }, { to: '/partner-with-us', label: 'For brands' }] },
     {
         title: 'Follow',
@@ -17,21 +19,22 @@ const COLUMNS = [
 ];
 
 export function LeanFooter() {
+    const [joinOpen, setJoinOpen] = useState(false);
+    const closeJoin = useCallback(() => setJoinOpen(false), []);
     return (
         <footer className="bg-plum text-cream">
-            <div className="grid grid-cols-2 md:grid-cols-4 border-t border-cream/15">
-                {COLUMNS.map((col, i) => (
-                    <div
-                        key={col.title}
-                        className={`px-5 md:px-6 py-7 border-cream/15 ${i % 2 === 0 ? 'border-r' : 'md:border-r'} ${
-                            i < 2 ? 'border-b md:border-b-0' : ''
-                        } ${i === 3 ? 'md:border-r-0' : ''}`}
-                    >
-                        <p className="lean-label text-[10px] opacity-60 mb-3">{col.title}</p>
-                        <ul className="space-y-1.5 text-[14px]">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-y-5 py-6 md:py-8 border-t border-cream/15">
+                {COLUMNS.map((col) => (
+                    <div key={col.title} className="px-5 md:px-6">
+                        <p className="lean-label text-[10px] opacity-60 mb-2">{col.title}</p>
+                        <ul className="space-y-1 text-[14px]">
                             {col.links.map((l) => (
                                 <li key={l.label}>
-                                    {'to' in l && l.to ? (
+                                    {'join' in l ? (
+                                        <button type="button" onClick={() => setJoinOpen(true)} className="hover:opacity-70 text-left">
+                                            {l.label}
+                                        </button>
+                                    ) : 'to' in l && l.to ? (
                                         <Link to={l.to} className="hover:opacity-70">{l.label}</Link>
                                     ) : (
                                         <a href={(l as { href: string }).href} className="hover:opacity-70" target="_blank" rel="noreferrer">
@@ -44,11 +47,11 @@ export function LeanFooter() {
                     </div>
                 ))}
             </div>
-            <div className="border-t border-cream/15 px-5 md:px-6 pt-6 md:pt-10 pb-5 overflow-hidden">
-                <p className="flex justify-center py-2 md:py-4">
-                    <MusedLogo className="text-[17vw] md:text-[9vw] xl:text-[8rem]" />
+            <div className="border-t border-cream/15 px-5 md:px-6 pt-5 md:pt-6 pb-5 overflow-hidden">
+                <p className="flex justify-center">
+                    <MusedLogo className="text-[32px] md:text-[40px]" />
                 </p>
-                <div className="mt-2 pt-4 border-t border-cream/15 flex flex-wrap justify-between gap-2 text-[12px] opacity-70">
+                <div className="mt-3 flex flex-col items-center text-center gap-2 text-[12px] opacity-70">
                     <span>A powerhouse for rising brands. Hong Kong, New York, London.</span>
                     <span className="flex gap-4">
                         <Link to="/terms" className="hover:opacity-70">Terms</Link>
@@ -56,6 +59,7 @@ export function LeanFooter() {
                     </span>
                 </div>
             </div>
+            <JoinPopup open={joinOpen} onClose={closeJoin} />
         </footer>
     );
 }

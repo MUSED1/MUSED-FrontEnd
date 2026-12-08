@@ -3,7 +3,7 @@
 // label, name, price, options and "Add to bag". On phones a slim bar with
 // the button stays at the bottom once the main button scrolls away. Below:
 // the details and more from the same label.
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { LeanHeader } from './LeanHeader';
 import { LeanFooter } from './LeanFooter';
@@ -11,9 +11,8 @@ import { PieceCard } from './PieceCard';
 import { bag } from './bag';
 import { formatPrice, sized, useProduct, useShopProducts, type ProductDetail } from './shopData';
 import { HeartButton } from './HeartButton';
-import { ReservePopup } from './ReservePopup';
-import { LOOKBOOK, useSaved } from './saved';
-import { brandStory, type BrandStory } from './brandStories';
+import { LOOKBOOK, askToLike, useSaved } from './saved';
+import { brandByVendor, labelPath, type Brand } from './brands';
 import './lean.css';
 
 export function LeanProduct() {
@@ -104,25 +103,23 @@ function Piece({ product: p, currency }: { product: ProductDetail; currency: str
         currency,
     };
 
-    // Lookbook phase: pre-reserve instead of buying
-    const { reserved } = useSaved();
-    const isReserved = reserved.some((x) => x.handle === p.handle && x.option === optionText);
-    const [reserveOpen, setReserveOpen] = useState(false);
-    const closeReserve = useCallback(() => setReserveOpen(false), []);
+    // Lookbook phase: add to your pieces (like) instead of buying
+    const { isLiked } = useSaved();
+    const liked = isLiked(p.handle);
 
     const buttonText = !variant
         ? 'Choose an option'
         : !canBuy
           ? 'Sold out'
           : LOOKBOOK
-            ? isReserved
-                ? 'Pre-reserved'
-                : 'Pre-reserve'
+            ? liked
+                ? 'In your pieces'
+                : 'Add to your pieces'
             : 'Add to bag';
 
     const add = () => {
         if (!variant || !canBuy) return;
-        if (LOOKBOOK) return setReserveOpen(true);
+        if (LOOKBOOK) return liked ? navigate('/profile') : askToLike(piece, optionText);
         bag.add({
             variantId: variant.id,
             handle: p.handle,
@@ -150,7 +147,7 @@ function Piece({ product: p, currency }: { product: ProductDetail; currency: str
                     {/* ── About the piece ── */}
                     <div className="md:col-span-5 md:sticky md:top-[89px] px-5 md:px-0 pt-6 md:pt-0 pb-10">
                         {p.vendor && (
-                            <Link to={`/wardrobe?label=${encodeURIComponent(p.vendor)}`} className="lean-label text-[10px] opacity-70 hover:opacity-100">
+                            <Link to={labelPath(p.vendor)} state={{ back: true }} className="lean-label text-[10px] opacity-70 hover:opacity-100">
                                 {p.vendor}
                             </Link>
                         )}
@@ -203,7 +200,7 @@ function Piece({ product: p, currency }: { product: ProductDetail; currency: str
                         </button>
                         <p className="text-[13px] mt-3 opacity-70">
                             {LOOKBOOK
-                                ? 'We’re not selling just yet. Pre-reserve and we’ll email you first when it’s yours to buy.'
+                                ? 'We’re not selling just yet. Add it to your pieces and we’ll email you first when it’s yours to buy.'
                                 : 'Shipped by the designer. Shipping and duties are shown at checkout.'}
                         </p>
 
@@ -218,8 +215,8 @@ function Piece({ product: p, currency }: { product: ProductDetail; currency: str
                         {p.vendor && (
                             <div className={`${details ? '' : 'mt-9'} border-t border-b border-plum/15 py-4 flex items-center justify-between`}>
                                 <span className="lean-label text-[10px]">The label</span>
-                                <Link to={`/wardrobe?label=${encodeURIComponent(p.vendor)}`} className="group inline-flex items-center gap-2 lean-display text-[16px]">
-                                    <span className="lean-underline">All of {p.vendor}</span> <Arrow />
+                                <Link to={labelPath(p.vendor)} state={{ back: true }} className="group inline-flex items-center gap-2 lean-display text-[16px]">
+                                    <span className="lean-underline">Meet {p.vendor}</span> <Arrow />
                                 </Link>
                             </div>
                         )}
@@ -234,8 +231,6 @@ function Piece({ product: p, currency }: { product: ProductDetail; currency: str
             </div>
 
             <MoreFromLabel product={p} depth={depth} />
-
-            {LOOKBOOK && <ReservePopup open={reserveOpen} onClose={closeReserve} piece={piece} option={optionText} />}
 
             {/* Phone: Add to bag always under the thumb */}
             <div className="md:hidden h-[84px]" aria-hidden="true" />
@@ -331,55 +326,51 @@ function Gallery({ images, title, onBack, backLabel }: { images: ProductDetail['
 function MoreFromLabel({ product, depth }: { product: ProductDetail; depth: number }) {
     const shop = useShopProducts();
     const more = shop.products.filter((x) => x.vendor === product.vendor && x.handle !== product.handle && x.image).slice(0, 4);
-    const story = brandStory(product.vendor);
+    const brand = brandByVendor(product.vendor);
+    const story = brand?.story ? brand : null;
     if (!more.length && !story) return null;
     return (
-        <section className="mx-auto max-w-[1400px] px-5 md:px-6 pt-10 md:pt-20 pb-20 md:pb-28">
+        <section className="mx-auto max-w-[1400px] px-5 md:px-6 pt-8 md:pt-14 pb-14 md:pb-20">
             {more.length > 0 && (
                 <>
                     <div className="flex items-baseline justify-between mb-6 md:mb-8">
                         <h2 className="lean-display text-[26px] md:text-[34px]">More from {product.vendor}</h2>
-                        <Link to={`/wardrobe?label=${encodeURIComponent(product.vendor ?? '')}`} className="group hidden sm:inline-flex items-center gap-2 lean-display text-[16px]">
+                        <Link to={labelPath(product.vendor ?? '')} state={{ back: true }} className="group hidden sm:inline-flex items-center gap-2 lean-display text-[16px]">
                             <span className="lean-underline">See all</span> <Arrow />
                         </Link>
                     </div>
-                    <ul className="grid grid-cols-2 md:grid-cols-4 gap-x-3 md:gap-x-6 gap-y-9">
+                    <ul className="grid grid-cols-2 md:grid-cols-4 gap-x-3 md:gap-x-6 gap-y-7">
                         {more.map((x) => (
                             <PieceCard key={x.id} p={x} currency={shop.currency} wardrobeDepth={depth ? depth + 1 : undefined} />
                         ))}
                     </ul>
                 </>
             )}
-            {story && <BrandStoryBlock vendor={product.vendor ?? ''} story={story} spaced={more.length > 0} />}
+            {story && <BrandTeaser brand={story} spaced={more.length > 0} />}
         </section>
     );
 }
 
-// The label's story with a photo of its founder, under its pieces
-function BrandStoryBlock({ vendor, story, spaced }: { vendor: string; story: BrandStory; spaced: boolean }) {
+// A glimpse of the label's story under its pieces, leading to its own page
+function BrandTeaser({ brand, spaced }: { brand: Brand; spaced: boolean }) {
     return (
-        <div className={`${spaced ? 'mt-14 md:mt-20' : ''} border-t border-plum/15 pt-10 md:pt-16 grid md:grid-cols-12 gap-8 md:gap-12 items-center`}>
-            {story.photo && (
-                <div className="md:col-span-4">
-                    <img
-                        src={story.photo}
-                        alt={story.founder ? `${story.founder} of ${vendor}` : `The founder of ${vendor}`}
-                        loading="lazy"
-                        className="w-full max-w-[420px] mx-auto aspect-[4/5] object-cover object-center"
-                    />
-                </div>
+        <Link
+            to={`/labels/${brand.slug}`}
+            state={{ back: true }}
+            className={`group ${spaced ? 'mt-10 md:mt-14' : ''} border-t border-plum/15 pt-8 md:pt-9 flex gap-5 md:gap-8 items-center`}
+        >
+            {brand.photo && (
+                <img src={brand.photo} alt="" loading="lazy" className="shrink-0 w-24 md:w-36 aspect-[4/5] object-cover object-center" />
             )}
-            <div className={story.photo ? 'md:col-span-7 md:col-start-6' : 'md:col-span-8'}>
+            <div className="min-w-0">
                 <p className="lean-label text-[10px] opacity-60">The story</p>
-                <h3 className="lean-display text-[32px] md:text-[44px] leading-[1.05] mt-3">{vendor}</h3>
-                <div className="mt-5 space-y-4 text-[16px] md:text-[17px] leading-relaxed max-w-xl opacity-85 [text-wrap:pretty]">
-                    {story.story.map((para, i) => (
-                        <p key={i}>{para}</p>
-                    ))}
-                </div>
-                {story.founder && <p className="lean-label text-[10px] opacity-70 mt-6">{story.founder}</p>}
+                <p className="lean-display text-[24px] md:text-[32px] leading-[1.1] mt-2">{brand.name}</p>
+                <p className="text-[15px] md:text-[17px] leading-relaxed mt-2 opacity-80 line-clamp-2 md:line-clamp-3 max-w-2xl">{brand.story?.[0]}</p>
+                <span className="inline-flex items-center gap-2 mt-3 lean-display text-[16px]">
+                    <span className="lean-underline">Read their story</span> <Arrow />
+                </span>
             </div>
-        </div>
+        </Link>
     );
 }
 
