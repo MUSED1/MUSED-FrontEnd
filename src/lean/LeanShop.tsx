@@ -1,45 +1,39 @@
 // lean/LeanShop.tsx
 // The wardrobe (the shop): a short plum intro, a sticky row of label filters (also set
 // from the URL, e.g. /wardrobe?label=SESSA, so the logo band can link straight
-// to a label), a sort, then every piece in a quiet grid.
-import { useEffect, useMemo, useState } from 'react';
+// to a label), a sort, then the pieces in a quiet grid, a page at a time.
+// Filtering, sorting and paging happen on the server (lean/shopCatalog.ts);
+// ?page=3 keeps how far you had loaded, so Back returns to the same spot.
+import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useNavigationType, useSearchParams } from 'react-router-dom';
 import { LeanHeader } from './LeanHeader';
 import { LeanFooter } from './LeanFooter';
-import { priceOf, useShopProducts, type ShopProduct } from './shopData';
+import { MAX_RESTORED_PAGES, useShopLabels, useShopPage, type ShopSort } from './shopCatalog';
 import { PieceCard } from './PieceCard';
 import './lean.css';
 
-type Sort = 'new' | 'price-asc' | 'price-desc';
-
-const SORTS: { value: Sort; label: string }[] = [
+const SORTS: { value: ShopSort; label: string }[] = [
     { value: 'new', label: 'Newest' },
     { value: 'price-asc', label: 'Price, low to high' },
     { value: 'price-desc', label: 'Price, high to low' },
 ];
 
 export function LeanShop() {
-    const shop = useShopProducts();
     const [params, setParams] = useSearchParams();
     const label = params.get('label');
-    const sort = (params.get('sort') as Sort) || 'new';
+    const sortParam = params.get('sort') as ShopSort | null;
+    const sort: ShopSort = SORTS.some((s) => s.value === sortParam) ? sortParam! : 'new';
+    const pageParam = Math.min(Math.max(Number(params.get('page')) || 1, 1), MAX_RESTORED_PAGES);
+
+    const shop = useShopPage({ label, sort, pages: pageParam });
+    const labels = useShopLabels();
+    const pieces = shop.products;
+    const shownLabel = shop.vendor ?? label;
     // Arrived from a label page's "Shop" button: offer the way back to it.
     // Kept from the first visit, as changing a filter replaces the location.
     const navigate = useNavigate();
     const location = useLocation();
     const [fromLabel] = useState(() => (location.state as { fromLabel?: string } | null)?.fromLabel ?? null);
-
-    const labels = useMemo(
-        () => [...new Set(shop.products.map((p) => p.vendor).filter((v): v is string => !!v))].sort((a, b) => a.localeCompare(b)),
-        [shop.products],
-    );
-
-    const pieces = useMemo(() => {
-        const list = shop.products.filter((p) => p.image && (!label || p.vendor === label));
-        if (sort === 'new') return list;
-        const price = (p: ShopProduct) => priceOf(p)?.min ?? Infinity;
-        return [...list].sort((a, b) => (sort === 'price-asc' ? price(a) - price(b) : price(b) - price(a)));
-    }, [shop.products, label, sort]);
 
     // Coming back from a piece: return to the same spot in the grid
     const navType = useNavigationType();
@@ -59,8 +53,17 @@ export function LeanShop() {
         const next = new URLSearchParams(params);
         if (value) next.set(key, value);
         else next.delete(key);
+        // A new label or sort starts again from the first page
+        if (key !== 'page') next.delete('page');
         setParams(next, { replace: true });
     };
+
+    // Keep ?page= in step with how many pages are loaded (for Back and shared links)
+    useEffect(() => {
+        if (shop.status !== 'ready' || shop.pagesLoaded <= 1 || shop.pagesLoaded === pageParam) return;
+        setParam('page', String(Math.min(shop.pagesLoaded, MAX_RESTORED_PAGES)));
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [shop.status, shop.pagesLoaded]);
 
     return (
         <div className="lean min-h-screen">
@@ -96,11 +99,14 @@ export function LeanShop() {
                         <Chip active={!label} onClick={() => setParam('label', null)}>
                             All
                         </Chip>
-                        {labels.map((l) => (
-                            <Chip key={l} active={label === l} onClick={() => setParam('label', label === l ? null : l)}>
-                                {l}
-                            </Chip>
-                        ))}
+                        {labels.map(({ name }) => {
+                            const active = !!label && label.toLowerCase() === name.toLowerCase();
+                            return (
+                                <Chip key={name} active={active} onClick={() => setParam('label', active ? null : name)}>
+                                    {name}
+                                </Chip>
+                            );
+                        })}
                     </div>
                     <label className="hidden md:flex items-center gap-2 text-[13px] shrink-0">
                         <span className="lean-label text-[9px] opacity-60">Sort</span>
@@ -122,7 +128,14 @@ export function LeanShop() {
             {/* ── The pieces ── */}
             <section className="mx-auto max-w-[1400px] px-5 md:px-6 pt-6 md:pt-10 pb-16 md:pb-24">
                 <div className="flex items-baseline justify-between mb-5 md:mb-8">
-                    <p className="lean-display text-[18px] md:text-[22px]">{label ?? 'All pieces'}</p>
+                    <p className="lean-display text-[18px] md:text-[22px]">
+                        {shownLabel ?? 'All pieces'}
+                        {shop.status === 'ready' && shop.total > 0 && (
+                            <span className="lean-label text-[9px] opacity-60 ml-3 align-middle">
+                                {shop.total} {shop.total === 1 ? 'piece' : 'pieces'}
+                            </span>
+                        )}
+                    </p>
                     <label className="md:hidden flex items-center gap-2">
                         <span className="sr-only">Sort</span>
                         <select
@@ -155,17 +168,37 @@ export function LeanShop() {
                     <ul className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-3 md:gap-x-6 gap-y-7 md:gap-y-10">
                         {shop.status === 'loading'
                             ? Array.from({ length: 8 }, (_, i) => (
-                                  <li key={i} aria-hidden="true">
-                                      <div className="aspect-[4/5] bg-plum/[0.06] animate-pulse" />
-                                      <div className="h-2 w-16 bg-plum/10 mt-4" />
-                                      <div className="h-3 w-3/4 bg-plum/10 mt-2" />
-                                  </li>
-                              ))
+                                <li key={i} aria-hidden="true">
+                                    <div className="aspect-[4/5] bg-plum/[0.06] animate-pulse" />
+                                    <div className="h-2 w-16 bg-plum/10 mt-4" />
+                                    <div className="h-3 w-3/4 bg-plum/10 mt-2" />
+                                </li>
+                            ))
                             : pieces.map((p) => <PieceCard key={p.id} p={p} currency={shop.currency} wardrobeDepth={1} />)}
                     </ul>
                 )}
 
-                {shop.status === 'ready' && pieces.length > 0 && (
+                {shop.status === 'ready' && shop.hasMore && (
+                    <div className="mt-12 md:mt-16 flex flex-col items-center gap-4">
+                        <p className="lean-label text-[9px] opacity-60">
+                            {pieces.length} of {shop.total}
+                        </p>
+                        <div className="w-40 h-px bg-plum/15" aria-hidden="true">
+                            <div className="h-px bg-plum" style={{ width: `${(pieces.length / shop.total) * 100}%` }} />
+                        </div>
+                        <button
+                            type="button"
+                            onClick={shop.loadMore}
+                            disabled={shop.loadingMore}
+                            className="group lean-btn lean-btn-line disabled:opacity-50"
+                        >
+                            {shop.loadingMore ? 'Loading…' : 'Show more pieces'}
+                        </button>
+                        {shop.moreError && <p className="text-[13px] opacity-70">That didn't load. Try again.</p>}
+                    </div>
+                )}
+
+                {shop.status === 'ready' && pieces.length > 0 && !shop.hasMore && (
                     <div className="mt-14 md:mt-20 text-center">
                         <p className="lean-display text-[22px] md:text-[26px]">New labels join every season.</p>
                         <Link to="/partner-with-us" className="group inline-flex items-center gap-2 mt-3 text-[14px]">
