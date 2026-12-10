@@ -1,0 +1,411 @@
+/* lean/lean.css
+   Type for the lean site, from the MUSED Brand Direction doc:
+   Kaldera for the logo, Abril Display italic for headings, Baskerville for body,
+   Abril Display uppercase with wide tracking for labels and buttons.
+   Abril Display isn't in the repo yet, so Playfair Display stands in for it;
+   drop the licensed files into assets/fonts and add @font-face to switch. */
+@import url('https://fonts.googleapis.com/css2?family=Libre+Baskerville:ital,wght@0,400;1,400&family=Mrs+Saint+Delafield&family=Playfair+Display:ital,wght@0,400;1,400&display=swap');
+
+.lean {
+    font-family: 'Baskerville', 'Libre Baskerville', Georgia, serif;
+    color: #5B1B3A;
+    background: #F9F0DC; /* soft warm cream, between brand cream #FFF0C8 and the photo off-white */
+    -webkit-font-smoothing: antialiased;
+}
+
+.bg-paper { background-color: #F9F0DC; }
+
+.lean-display {
+    font-family: 'Abril Display', 'Playfair Display', Georgia, serif;
+    font-style: italic;
+    font-weight: 400;
+    letter-spacing: -0.01em;
+}
+
+.lean-label {
+    font-family: 'Abril Display', 'Playfair Display', Georgia, serif;
+    font-style: normal;
+    font-weight: 400;
+    text-transform: uppercase;
+    letter-spacing: 0.24em;
+}
+
+/* A photo in the MUSED frame: thick plum border, cream mat */
+.lean-frame {
+    border: 6px solid #5B1B3A;
+    background: #EFE5D2;
+}
+.lean-frame-light {
+    border: 1px solid rgba(255, 240, 200, 0.5);
+    padding: 6px;
+}
+
+/* Handwritten notes. Austin Pen is the brand's hand; Mrs Saint Delafield
+   stands in until the licensed file is added to assets/fonts. */
+.lean-hand {
+    font-family: 'Austin Pen', 'Mrs Saint Delafield', cursive;
+    font-weight: 400;
+    font-style: normal;
+    line-height: 1;
+    letter-spacing: 0;
+}
+
+/* Underline that draws in from the left on hover of the parent link */
+.lean-underline {
+    background-image: linear-gradient(currentColor, currentColor);
+    background-size: 0% 1px;
+    background-position: 0 100%;
+    background-repeat: no-repeat;
+    padding-bottom: 2px;
+    transition: background-size 0.5s ease;
+}
+.group:hover .lean-underline,
+.group:focus-visible .lean-underline {
+    background-size: 100% 1px;
+}
+
+/* Elevated button: hairline box, italic display text, a sliding arrow */
+.lean-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.8rem 1.4rem;
+    border: 1px solid currentColor;
+    font-family: 'Abril Display', 'Playfair Display', Georgia, serif;
+    font-style: italic;
+    font-size: 17px;
+    line-height: 1;
+    transition: background-color 0.4s ease, color 0.4s ease;
+}
+.lean-btn-solid {
+    background: #5B1B3A;
+    border-color: #5B1B3A;
+    color: #FFF0C8;
+}
+.lean-btn-solid:hover { background: #3D1028; border-color: #3D1028; }
+.lean-btn-cream {
+    background: #FFF0C8;
+    border-color: #FFF0C8;
+    color: #3D1028;
+}
+.lean-btn-cream:hover { background: #fff9e6; border-color: #fff9e6; }
+.lean-btn-line-light { border-color: rgba(255, 240, 200, 0.5); color: #FFF0C8; }
+.lean-btn-line-light:hover { background: #FFF0C8; border-color: #FFF0C8; color: #3D1028; }
+.lean-btn-line:hover { background: #5B1B3A; border-color: #5B1B3A; color: #FFF0C8; }
+
+/* ── Piece photos: one family across brands ──
+   Every photo sits in the same 4:5 cream mat, like prints in matching frames.
+   Multiply turns white and grey studio backgrounds into the cream of the mat,
+   and a light warm grade brings different cameras closer together.
+   Nothing is generated or retouched: the photo itself is untouched. */
+.lean-mat {
+    aspect-ratio: 4 / 5;
+    background: #F1E7D6;
+    padding: 3%;
+    border: 1px solid rgba(91, 27, 58, 0.1);
+}
+.lean-mat-print { position: relative; height: 100%; overflow: hidden; }
+.lean-mat-img {
+    mix-blend-mode: multiply;
+    filter: sepia(0.08) saturate(0.92) contrast(0.97);
+}
+
+/* ── Dealt invitation cards ── */
+.lean-deck {
+    display: grid;
+    gap: 0.75rem;
+    grid-template-columns: 1fr;
+}
+.lean-card-face {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 1.5rem 1.75rem 1.4rem;
+    background: #FBF4E4;
+    color: #5B1B3A;
+    box-shadow: 0 30px 60px -30px rgba(0, 0, 0, 0.6), 0 2px 6px rgba(0, 0, 0, 0.25);
+    transition: transform 0.5s ease, box-shadow 0.5s ease;
+}
+/* Double hairline frame with stepped corners, art-deco style */
+.lean-card-face::before,
+.lean-card-face::after {
+    content: '';
+    position: absolute;
+    pointer-events: none;
+    border: 1px solid rgba(91, 27, 58, 0.55);
+}
+.lean-card-face::before { inset: 10px; }
+.lean-card-face::after {
+    inset: 16px;
+    border-color: rgba(91, 27, 58, 0.3);
+    clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 14px, 100% calc(100% - 14px), calc(100% - 14px) 100%, 14px 100%, 0 calc(100% - 14px), 0 14px);
+}
+/* Card back: plum with the MUSED mark in a cream double frame */
+.lean-card-inner { position: relative; height: 100%; }
+.lean-card-back {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: #5B1B3A;
+    color: #FFF0C8;
+    box-shadow: 0 30px 60px -30px rgba(0, 0, 0, 0.6), 0 2px 6px rgba(0, 0, 0, 0.25);
+    transform: rotateY(180deg);
+    -webkit-backface-visibility: hidden;
+            backface-visibility: hidden;
+    visibility: hidden;
+}
+.lean-card-back::before,
+.lean-card-back::after {
+    content: '';
+    position: absolute;
+    pointer-events: none;
+    border: 1px solid rgba(255, 240, 200, 0.5);
+}
+.lean-card-back::before { inset: 10px; }
+.lean-card-back::after {
+    inset: 16px;
+    border-color: rgba(255, 240, 200, 0.28);
+    clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 14px, 100% calc(100% - 14px), calc(100% - 14px) 100%, 14px 100%, 0 calc(100% - 14px), 0 14px);
+}
+.lean-card-face:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 40px 70px -30px rgba(0, 0, 0, 0.7), 0 2px 6px rgba(0, 0, 0, 0.25);
+}
+
+@media (min-width: 768px) {
+    .lean-deck { grid-template-columns: repeat(3, 1fr); gap: 2.5rem; max-width: 860px; margin-inline: auto; }
+    /* Same height for all three: the tallest card sets the row, the others stretch */
+    .lean-card { display: flex; }
+    .lean-card-inner { flex: 1; display: flex; }
+    .lean-card-face { flex: 1; aspect-ratio: 5 / 7; padding: 2.25rem 1.75rem 1.75rem; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .lean-card {
+        transition: transform 1.1s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.8s ease;
+        transition-delay: calc(var(--i) * 140ms);
+    }
+    /* Phones: cards rise in one after another */
+    .lean-deck:not(.is-dealt) .lean-card {
+        opacity: 0;
+        transform: translateY(28px);
+    }
+    /* Larger screens: stacked as a deck in the middle, then dealt out */
+    @media (min-width: 768px) {
+        .lean-deck:not(.is-dealt) .lean-card {
+            opacity: 1;
+            transform: translateX(calc((1 - var(--i)) * (100% + 2rem))) rotate(calc((var(--i) - 1) * 5deg)) translateY(calc(var(--i) * -4px));
+        }
+        .lean-deck:not(.is-dealt) .lean-card:nth-child(2) { z-index: 3; }
+    }
+
+    .lean-hero-img {
+        animation: lean-hero-in 1.6s ease-out both;
+    }
+    @keyframes lean-hero-in {
+        from { opacity: 0; transform: scale(1.04); }
+        to { opacity: 1; transform: none; }
+    }
+
+    /* Face down until seen, then turn over */
+    .lean-card { perspective: 1600px; }
+    .lean-card-inner {
+        transform-style: preserve-3d;
+        transform: rotateY(-180deg);
+        transition: transform 1s cubic-bezier(0.45, 0.05, 0.2, 1);
+        transition-delay: 0.1s;
+    }
+    .lean-card.is-flipped .lean-card-inner { transform: rotateY(0deg); }
+    .lean-card-face { -webkit-backface-visibility: hidden; backface-visibility: hidden; }
+    .lean-card-back { visibility: visible; }
+    @media (min-width: 768px) {
+        /* After the deal, turn the cards over one by one */
+        .lean-card-inner { transition-delay: calc(1s + var(--i) * 220ms); }
+    }
+
+    .lean-fade {
+        animation: lean-fade 0.9s ease-out both;
+    }
+    @keyframes lean-fade {
+        from { opacity: 0; transform: translateY(8px); }
+        to { opacity: 1; transform: none; }
+    }
+
+    /* Home hero logo: the letters of MUSED, then the digits of 852, surface
+       one by one out of a soft blur */
+    .lean-logo-letter {
+        animation: lean-logo-in 1.3s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+        animation-delay: calc(0.5s + var(--i) * 0.14s);
+    }
+    @keyframes lean-logo-in {
+        from { opacity: 0; transform: translateY(0.18em); filter: blur(10px); }
+        to { opacity: 1; transform: none; filter: blur(0); }
+    }
+}
+
+/* ── Hero veil: the photo sinks evenly into the plum (#3D1028) ──
+   Phones: lightly tinted at the top, deepening steadily to solid plum
+   where the text sits. Larger screens: solid on the left behind the
+   text, easing off to the right, and melting into the band below. */
+.lean-hero-veil {
+    background: linear-gradient(to bottom,
+        rgba(61, 16, 40, 0.30) 0%,
+        rgba(61, 16, 40, 0.34) 18%,
+        rgba(61, 16, 40, 0.44) 32%,
+        rgba(61, 16, 40, 0.58) 44%,
+        rgba(61, 16, 40, 0.74) 55%,
+        rgba(61, 16, 40, 0.88) 65%,
+        rgba(61, 16, 40, 0.96) 74%,
+        rgb(61, 16, 40) 84%);
+}
+@media (min-width: 768px) {
+    .lean-hero-veil {
+        background:
+            linear-gradient(to top,
+                rgb(61, 16, 40) 0%,
+                rgba(61, 16, 40, 0.7) 12%,
+                rgba(61, 16, 40, 0.3) 26%,
+                rgba(61, 16, 40, 0) 40%),
+            linear-gradient(to right,
+                rgb(61, 16, 40) 0%,
+                rgba(61, 16, 40, 0.92) 12%,
+                rgba(61, 16, 40, 0.78) 26%,
+                rgba(61, 16, 40, 0.6) 40%,
+                rgba(61, 16, 40, 0.42) 55%,
+                rgba(61, 16, 40, 0.28) 70%,
+                rgba(61, 16, 40, 0.2) 85%,
+                rgba(61, 16, 40, 0.16) 100%);
+    }
+}
+
+/* ── Labels drifting across (LogoFlow) ── */
+.lean-flow {
+    overflow: hidden;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+            mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+}
+.lean-flow-track {
+    display: flex;
+    align-items: center;
+    width: max-content;
+}
+.lean-flow-item {
+    display: flex;
+    align-items: center;
+    height: 96px;
+    padding: 0 2.25rem;
+    opacity: 0.85;
+    transition: opacity 0.4s ease;
+}
+.lean-flow-item:hover { opacity: 1; }
+.lean-flow-item img {
+    height: calc(var(--h) * 0.78);
+    width: auto;
+    max-width: none;
+}
+@media (min-width: 768px) {
+    .lean-flow-item { height: 120px; padding: 0 3.5rem; }
+    .lean-flow-item img { height: var(--h); }
+}
+@media (prefers-reduced-motion: no-preference) {
+    .lean-flow-track { animation: lean-flow 38s linear infinite; }
+    .lean-flow:hover .lean-flow-track { animation-play-state: paused; }
+    @keyframes lean-flow {
+        from { transform: translateX(0); }
+        to { transform: translateX(-50%); }
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .lean-flow { -webkit-mask-image: none; mask-image: none; }
+    .lean-flow-track { flex-wrap: wrap; justify-content: center; width: auto; }
+    .lean-flow-track li[aria-hidden] { display: none; }
+}
+
+/* ── Shop ── */
+/* Intro photo: phones fade it into the plum below; larger screens fade it
+   in from the left, where the heading sits */
+.lean-shop-veil {
+    background: linear-gradient(to bottom,
+        rgba(61, 16, 40, 0) 0%,
+        rgba(61, 16, 40, 0) 55%,
+        rgba(61, 16, 40, 0.45) 78%,
+        rgb(61, 16, 40) 100%);
+}
+@media (min-width: 768px) {
+    .lean-shop-veil {
+        background: linear-gradient(to right,
+            rgb(61, 16, 40) 0%,
+            rgba(61, 16, 40, 0.85) 14%,
+            rgba(61, 16, 40, 0.55) 30%,
+            rgba(61, 16, 40, 0.25) 48%,
+            rgba(61, 16, 40, 0.08) 66%,
+            rgba(61, 16, 40, 0) 80%);
+    }
+}
+
+/* The filter bar sticks just under the 57px header */
+.lean-shop-bar { top: 57px; }
+.lean-chips { scrollbar-width: none; }
+.lean-chips::-webkit-scrollbar { display: none; }
+
+/* Product details: a quiet +/− toggle and readable description text */
+.lean-details summary { list-style: none; }
+.lean-details summary::-webkit-details-marker { display: none; }
+.lean-details-mark { position: relative; width: 11px; height: 11px; }
+.lean-details-mark::before,
+.lean-details-mark::after {
+    content: '';
+    position: absolute;
+    left: 0; right: 0; top: 5px;
+    height: 1px;
+    background: currentColor;
+    transition: transform 0.3s ease;
+}
+.lean-details-mark::after { transform: rotate(90deg); }
+.lean-details[open] .lean-details-mark::after { transform: rotate(0deg); }
+.lean-prose p + p, .lean-prose ul, .lean-prose ol { margin-top: 0.75em; }
+.lean-prose ul { list-style: disc; padding-left: 1.2em; }
+.lean-prose ol { list-style: decimal; padding-left: 1.2em; }
+.lean-prose a { text-decoration: underline; text-underline-offset: 2px; }
+.lean-prose strong, .lean-prose b { font-weight: 700; }
+
+/* Events: a slow band of photos from the tables */
+.lean-moments-track {
+    padding-inline: 1.25rem;
+    animation: lean-moments 140s linear infinite;
+}
+.lean-moments:hover .lean-moments-track {
+    animation-play-state: paused;
+}
+@keyframes lean-moments {
+    to { transform: translateX(-50%); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .lean-moments { overflow-x: auto; }
+    .lean-moments-track { animation: none; }
+}
+
+/* Events hero on phones: keep the face clear, fade only below it */
+@media (max-width: 767px) {
+    .lean-events-veil {
+        background: linear-gradient(to bottom,
+            rgba(61, 16, 40, 0.25) 0%,
+            rgba(61, 16, 40, 0.10) 30%,
+            rgba(61, 16, 40, 0.18) 50%,
+            rgba(61, 16, 40, 0.55) 68%,
+            rgba(61, 16, 40, 0.88) 84%,
+            rgb(61, 16, 40) 100%);
+    }
+}
+@media (min-width: 768px) {
+    .lean-events-veil {
+        background:
+            linear-gradient(to top, rgb(61, 16, 40) 0%, rgba(61, 16, 40, 0.5) 10%, rgba(61, 16, 40, 0) 26%),
+            linear-gradient(to right, rgb(61, 16, 40) 0%, rgba(61, 16, 40, 0.55) 7%, rgba(61, 16, 40, 0.12) 18%, rgba(61, 16, 40, 0) 30%);
+    }
+}

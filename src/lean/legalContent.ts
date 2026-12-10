@@ -1,0 +1,366 @@
+// lean/legalContent.ts
+// The wording of the legal pages, shown by LeanLegal.tsx.
+// Terms and Privacy: drafted in December 2026 for the site as it is now
+// (a lookbook with liked pieces, the waiting list, events, brands).
+// Updated 8 December 2026: pre-reserving was folded into liking.
+// They are a plain-English draft, to be checked by the founders and ideally
+// a lawyer. Waiting List Terms: the October 2026 notice, unchanged.
+//
+// A block is a paragraph (string), a bold lead-in ({ lead }) or a list ({ list }).
+// The contact email and the names "Privacy Policy", "Waiting List Terms" and
+// "Terms & Conditions" become links automatically.
+
+export const CONTACT_EMAIL = 'info@mused852.com';
+
+export type LegalBlock = string | { lead: string } | { list: string[] };
+export interface LegalSection {
+    id: string;
+    title: string;
+    body: LegalBlock[];
+}
+export interface LegalPage {
+    title: string;
+    updated: string;
+    intro: string;
+    sections: LegalSection[];
+}
+
+const TERMS: LegalPage = {
+    title: 'Terms & Conditions',
+    updated: '8 December 2026',
+    intro:
+        'The ground rules for using mused852.com and coming to our evenings, written as plainly as we could. By using the site, you agree to them.',
+    sections: [
+        {
+            id: 'about',
+            title: 'Who we are',
+            body: [
+                'MUSED 852 (“MUSED”, “we”, “us”) is a curated digital wardrobe for emerging fashion brands, with events that bring the people who wear fashion closer to the people who make it.',
+                'MUSED is operated by MUSED 852 LLC, a limited liability company registered in Delaware, United States.',
+                'These Terms apply when you browse the site, like a piece, join our waiting list, send us a message or brand enquiry, or attend a MUSED event.',
+            ],
+        },
+        {
+            id: 'lookbook',
+            title: 'The site today: a lookbook',
+            body: [
+                'We are not selling yet. For now, the site is a lookbook to discover the pieces and the brands behind them.',
+                {
+                    list: [
+                        'Prices, sizes and availability are shown as a preview and may change before sales open.',
+                        'Photos and descriptions are provided by the brands. Colours and details may look slightly different in person.',
+                        'A piece being shown does not mean it will be available to buy.',
+                    ],
+                },
+            ],
+        },
+        {
+            id: 'liked',
+            title: 'Liked pieces',
+            body: [
+                'When you tap the heart on a piece, it is saved to your pieces, on your own device, in your browser. If you clear your browser data or change device, your pieces will not follow you.',
+                'The first time you like a piece, we ask for your first name, surname and email address. We receive them together with the pieces you have liked so far, so we can let you know when they can be bought. The same happens if you leave your details under “Keep your pieces”.',
+            ],
+        },
+        {
+            id: 'interest',
+            title: 'Liking is not buying',
+            body: [
+                'Liking a piece tells us you love it. It is a way to show your interest, not a purchase.',
+                {
+                    list: [
+                        'No payment is taken and no contract of sale is made.',
+                        'It does not guarantee that the piece, size or price will be available, or when.',
+                        'We may email you when a piece you liked can be bought. You are free to buy it or not.',
+                        'You can ask us to forget your details and your pieces at any time by writing to info@mused852.com.',
+                    ],
+                },
+                'We may let the brand know there is interest in a piece. We will not share your contact details with the brand without your agreement.',
+            ],
+        },
+        {
+            id: 'buying',
+            title: 'When sales open',
+            body: [
+                'Pieces will be sold by the independent brands on MUSED and shipped by them. Prices, shipping, duties, returns and payment will be set out clearly at checkout.',
+                'We will update these Terms before sales open, and the version shown at checkout will apply to your order.',
+            ],
+        },
+        {
+            id: 'brands',
+            title: 'The brands',
+            body: [
+                'Each brand on MUSED is an independent business. The brand owns its name, designs, photos and stories, and is responsible for the pieces it lists.',
+                'Brands apply to join through our brand enquiry form. Applying does not guarantee a place: we choose the brands we curate.',
+            ],
+        },
+        {
+            id: 'events',
+            title: 'Our evenings',
+            body: [
+                'Places at MUSED events are limited and offered at our discretion. Joining the waiting list does not guarantee an invitation.',
+                {
+                    list: [
+                        'Dates, venues and formats may change, and an event may be cancelled. We will let you know as early as we can.',
+                        'Where alcohol is served, you must be of legal drinking age in that country.',
+                        'Please treat other guests, brands, our team and the venue with respect. We may ask anyone who does not to leave.',
+                        'You are responsible for your own belongings during the event.',
+                    ],
+                },
+            ],
+        },
+        {
+            id: 'photos',
+            title: 'Photos and videos at events',
+            body: [
+                'We photograph and film our evenings. By attending, you agree that we may take photos and videos in which you appear, and use them on our website, social media, press and marketing, without payment.',
+                'If you would prefer not to be photographed, tell us in writing before the event at info@mused852.com, and let our team know on the night.',
+            ],
+        },
+        {
+            id: 'using',
+            title: 'Using the site',
+            body: [
+                { lead: 'Please do not:' },
+                {
+                    list: [
+                        'copy, scrape or reuse the photos, texts or designs on the site without permission;',
+                        'try to disrupt, hack or overload the site;',
+                        'submit false information or someone else’s details in our forms.',
+                    ],
+                },
+                'The MUSED name, logo and site design belong to MUSED. Brand content belongs to each brand.',
+            ],
+        },
+        {
+            id: 'liability',
+            title: 'Our responsibility',
+            body: [
+                'We work hard to keep the site accurate and available, but we provide it “as is” and cannot promise it will always be error-free or uninterrupted.',
+                'To the extent the law allows, MUSED is not liable for indirect or consequential loss, or for loss that was not foreseeable. Nothing in these Terms limits any liability that cannot be limited by law.',
+            ],
+        },
+        {
+            id: 'privacy',
+            title: 'Your information',
+            body: [
+                'How we handle your personal information is explained in our Privacy Policy and, for the waiting list, our Waiting List Terms.',
+            ],
+        },
+        {
+            id: 'changes',
+            title: 'Changes to these Terms',
+            body: [
+                'We will update these Terms as MUSED grows, for example when sales open. The date at the top shows the latest version. Continuing to use the site means you accept the updated Terms.',
+            ],
+        },
+        {
+            id: 'law',
+            title: 'If something goes wrong',
+            body: [
+                'Please talk to us first at info@mused852.com: we will always try to sort things out kindly and quickly.',
+                'These Terms are governed by the laws of Hong Kong, and the courts of Hong Kong have jurisdiction over any dispute.',
+            ],
+        },
+    ],
+};
+
+const PRIVACY: LegalPage = {
+    title: 'Privacy Policy',
+    updated: '8 December 2026',
+    intro:
+        'What we collect when you use mused852.com, why, and what you can ask of us. We keep it to what we need, and we never sell your information.',
+    sections: [
+        {
+            id: 'who',
+            title: 'Who we are',
+            body: [
+                'MUSED 852 is operated by MUSED 852 LLC, a limited liability company registered in Delaware, United States. We handle personal data in line with applicable data protection laws, including Hong Kong’s Personal Data (Privacy) Ordinance.',
+            ],
+        },
+        {
+            id: 'collect',
+            title: 'What we collect',
+            body: [
+                { lead: 'Only what you choose to give us:' },
+                {
+                    list: [
+                        'Waiting list: your email address, when you joined and whether you agreed to receive our emails.',
+                        'Liked pieces: when you first like a piece, or leave your details under “Keep your pieces”, your first name, surname, email address and the pieces you have liked so far.',
+                        'Messages and brand enquiries: your name, email address, brand name and what you write to us.',
+                        'Events: the details you give us to attend, and photos and videos taken on the night.',
+                    ],
+                },
+            ],
+        },
+        {
+            id: 'device',
+            title: 'What stays on your device',
+            body: [
+                'Some things are kept only in your own browser: the pieces you like, and your name and email so you never have to type them twice. Pieces you like after you have given us your details stay on your device and are not sent to us.',
+                'You can remove them at any time by clearing your browser data. We do not use advertising or tracking cookies.',
+            ],
+        },
+        {
+            id: 'use',
+            title: 'How we use it',
+            body: [
+                {
+                    list: [
+                        'To tell you when a piece you liked can be bought.',
+                        'To reply to your messages and brand enquiries.',
+                        'To organise our events and invite you to them.',
+                        'To send you news about launches, brands, events and collections, only if you agreed to receive it.',
+                        'To understand which pieces and brands people love, so we can curate better.',
+                        'To keep the site safe and meet our legal obligations.',
+                    ],
+                },
+            ],
+        },
+        {
+            id: 'share',
+            title: 'Who we share it with',
+            body: [
+                'We never sell your personal information. We share it only with:',
+                {
+                    list: [
+                        'service providers that help us run MUSED, such as website hosting, our servers, image hosting, our online store and email delivery, who may only use it to provide their service to us;',
+                        'a brand, only when you agree or when you buy from it;',
+                        'authorities, when the law requires it.',
+                    ],
+                },
+                'Our service providers may store information in the United States or other countries. Where required, we put appropriate safeguards in place for these transfers.',
+            ],
+        },
+        {
+            id: 'keep',
+            title: 'How long we keep it',
+            body: [
+                'We keep your information only for as long as we need it for the reasons above: for example, while you are on the waiting list or until a piece you liked has been offered to you. After that, we delete or anonymise it, unless the law requires us to keep it longer.',
+            ],
+        },
+        {
+            id: 'rights',
+            title: 'Your rights',
+            body: [
+                'Depending on where you live, you can ask to see the information we hold about you, correct it, delete it, or stop receiving our emails. Every email we send has an unsubscribe link.',
+                'To ask, write to info@mused852.com. You may also complain to your local data protection authority.',
+            ],
+        },
+        {
+            id: 'security',
+            title: 'Keeping it safe',
+            body: [
+                'We use reasonable technical and organisational measures to protect your information against loss, misuse and unauthorised access.',
+            ],
+        },
+        {
+            id: 'age',
+            title: 'Age',
+            body: ['MUSED is intended for adults. Please do not send us personal information if you are under 18.'],
+        },
+        {
+            id: 'changes',
+            title: 'Changes to this policy',
+            body: [
+                'We will update this policy as MUSED grows, for example when sales open and you can create an account. The date at the top shows the latest version.',
+            ],
+        },
+    ],
+};
+
+// The October 2026 notice, wording unchanged
+const WAITLIST: LegalPage = {
+    title: 'Waiting List Terms & Privacy Notice',
+    updated: '11 October 2026',
+    intro: 'How we handle your email address when you join the MUSED waiting list.',
+    sections: [
+        {
+            id: 'about',
+            title: 'About MUSED',
+            body: [
+                'MUSED 852 (“MUSED,” “we,” “us,” or “our”) is a platform dedicated to supporting emerging fashion brands through digital discovery, curated marketplaces, events, and community experiences.',
+                'MUSED is operated by MUSED852, a limited liability company registered in DE, United States.',
+            ],
+        },
+        {
+            id: 'collect',
+            title: 'Information We Collect',
+            body: [
+                'When you join the MUSED waitlist, we collect your email address and may retain information relating to your signup, including the date and your communication preferences.',
+            ],
+        },
+        {
+            id: 'use',
+            title: 'How We Use Your Information',
+            body: [
+                'We use your email address to:',
+                {
+                    list: [
+                        'Notify you about MUSED’s platform and product launches.',
+                        'Share announcements about new brands, collections, and marketplace developments.',
+                        'Inform you about MUSED events, community initiatives, and early-access opportunities.',
+                        'Send marketing communications where you have consented to receive them.',
+                    ],
+                },
+            ],
+        },
+        {
+            id: 'consent',
+            title: 'Consent and Unsubscribing',
+            body: [
+                'By subscribing to MUSED’s marketing emails, you consent to receiving the communications described above.',
+                'You can withdraw your consent at any time by clicking the unsubscribe link in our emails or contacting us at info@mused852.com.',
+            ],
+        },
+        {
+            id: 'storage',
+            title: 'Data Storage and Sharing',
+            body: [
+                'We may store and process your information in the United States or other countries where our trusted service providers operate.',
+                'We may share your information with service providers that help us operate our waitlist, manage subscriber information, and deliver emails.',
+                'We do not sell your email address to third-party advertisers.',
+                'Where required, we implement appropriate safeguards for international transfers of personal data.',
+            ],
+        },
+        {
+            id: 'retention',
+            title: 'Data Retention',
+            body: [
+                'We retain your email address while you remain subscribed or while it is reasonably necessary to administer the waitlist.',
+                'If you unsubscribe or request deletion, we will delete or anonymize your information unless limited retention is necessary to comply with applicable laws or maintain an unsubscribe record.',
+            ],
+        },
+        {
+            id: 'rights',
+            title: 'Your Privacy Rights',
+            body: [
+                'Depending on your location, you may have the right to access, correct, delete, or request information about how your personal data is processed.',
+                'To exercise these rights, contact info@mused852.com.',
+                'You may also have the right to lodge a complaint with your local data protection authority.',
+            ],
+        },
+        {
+            id: 'participation',
+            title: 'Waitlist Participation',
+            body: [
+                'Joining the MUSED waitlist is free and does not guarantee early access, product availability, or a specific launch date.',
+                'MUSED may modify or discontinue the waitlist at its discretion, subject to applicable law.',
+            ],
+        },
+        {
+            id: 'updates',
+            title: 'Updates to This Notice',
+            body: [
+                'We may update this notice as our services evolve or legal requirements change. The latest version will be available on our website.',
+            ],
+        },
+        {
+            id: 'contact',
+            title: 'Contact',
+            body: ['MUSED 852, operated by MUSED 852 LLC. info@mused852.com'],
+        },
+    ],
+};
+
+export const LEGAL = { terms: TERMS, privacy: PRIVACY, waitlist: WAITLIST } as const;
