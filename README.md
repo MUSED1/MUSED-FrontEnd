@@ -59,7 +59,7 @@ export default defineConfig([
     extends: [
       // Other configs...
       // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
+      reactX.configzdfghvjklñ{s['recommended-typescript'],
       // Enable lint rules for React DOM
       reactDom.configs.recommended,
     ],
