@@ -9,6 +9,7 @@
 // the same grid straight away (and the scroll position can be put back).
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ShopProduct } from './shopData';
+import { fromShopifyVendor, toShopifyVendor } from './vendorNames';
 
 const API_URL = import.meta.env.VITE_API_URL?.replace('/auth', '') || 'https://mused-backend.onrender.com/api';
 
@@ -42,8 +43,12 @@ function fetchPage(
     signal?: AbortSignal,
 ) {
     const qs = new URLSearchParams({ offset: String(offset), limit: String(limit), sort, image: '1' });
-    if (label) qs.set('vendor', label);
-    return getJson<PageResponse>(`/shopify/products?${qs}`, signal);
+    if (label) qs.set('vendor', toShopifyVendor(label));
+    return getJson<PageResponse>(`/shopify/products?${qs}`, signal).then((r) => ({
+        ...r,
+        vendor: fromShopifyVendor(r.vendor),
+        products: r.products.map((p) => ({ ...p, vendor: fromShopifyVendor(p.vendor) })),
+    }));
 }
 
 // ── Pieces ───────────────────────────────────────────────────────────────────
@@ -162,8 +167,9 @@ function loadLabels() {
     if (labelsCache && Date.now() - labelsCache.at < CACHE_MS) return Promise.resolve(labelsCache.labels);
     labelsInflight ??= getJson<{ vendors: ShopLabel[] }>('/shopify/vendors?image=1')
         .then((r) => {
-            labelsCache = { at: Date.now(), labels: r.vendors };
-            return r.vendors;
+            const labels = r.vendors.map((v) => ({ ...v, name: fromShopifyVendor(v.name) })).sort((a, b) => a.name.localeCompare(b.name));
+            labelsCache = { at: Date.now(), labels };
+            return labels;
         })
         .finally(() => {
             labelsInflight = null;

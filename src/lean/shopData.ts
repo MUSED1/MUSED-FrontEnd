@@ -11,6 +11,7 @@
 // is fine for it to ship in the browser bundle.
 import { useEffect, useState } from 'react';
 import axios from 'axios';
+import { fromShopifyVendor } from './vendorNames';
 
 const API_URL = import.meta.env.VITE_API_URL?.replace('/auth', '') || 'https://mused-backend.onrender.com/api';
 const STORE_DOMAIN = (import.meta.env.VITE_SHOPIFY_STORE_DOMAIN as string | undefined) || 'phpqez-i7.myshopify.com';
@@ -88,7 +89,7 @@ async function loadFromStorefront() {
                 id: n.id,
                 title: n.title,
                 handle: n.handle,
-                vendor: n.vendor || null,
+                vendor: fromShopifyVendor(n.vendor || null),
                 image: n.featuredImage ? { url: n.featuredImage.url, altText: n.featuredImage.altText } : null,
                 variants,
             });
@@ -101,7 +102,7 @@ async function loadFromStorefront() {
 
 function loadFromBackend() {
     return axios.get(`${API_URL}/shopify/products`).then((res) => ({
-        products: (res.data?.products ?? []) as ShopProduct[],
+        products: ((res.data?.products ?? []) as ShopProduct[]).map((p) => ({ ...p, vendor: fromShopifyVendor(p.vendor) })),
         currency: (res.data?.currency as string) || 'USD',
     }));
 }
@@ -217,7 +218,7 @@ async function loadDetail(handle: string): Promise<{ product: ProductDetail | nu
                 id: n.id,
                 title: n.title,
                 handle: n.handle,
-                vendor: n.vendor || null,
+                vendor: fromShopifyVendor(n.vendor || null),
                 image: images[0] ?? null,
                 images,
                 descriptionHtml: n.descriptionHtml || null,

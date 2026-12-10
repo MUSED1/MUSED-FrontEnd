@@ -106,8 +106,9 @@ export const BRANDS: Brand[] = [
     },
     {
         slug: 'kimoncho',
-        name: 'Kimoncho',
-        vendor: 'Kimoncho',
+        name: 'KIMOONCHO',
+        // Shopify spells it 'Sofia Turygina' (see vendorNames.ts)
+        vendor: 'KIMOONCHO',
         logo: { src: '/brands/kimoncho.png', h: 36 },
         inFlow: true,
         heading: 'Two cultures. One unexpected encounter.',
