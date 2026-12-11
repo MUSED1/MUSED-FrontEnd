@@ -219,7 +219,7 @@ function Chip({ active, onClick, children }: { active: boolean; onClick: () => v
             type="button"
             onClick={onClick}
             aria-pressed={active}
-            className={`shrink-0 whitespace-nowrap px-4 py-2 text-[14px] border transition-colors duration-300 ${
+            className={`shrink-0 whitespace-nowrap px-4 py-2 text-[14px] uppercase tracking-[0.04em] border transition-colors duration-300 ${
                 active ? 'bg-plum text-cream border-plum' : 'border-plum/25 hover:border-plum'
             }`}
         >
