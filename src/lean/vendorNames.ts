@@ -9,6 +9,8 @@
 
 const SHOPIFY_TO_MUSED: Record<string, string> = {
     'Sofia Turygina': 'KIMOONCHO',
+    'riide studio': 'RIIDE',
+    Seamone: 'Seamone Paris',
 };
 
 /** Shopify's vendor → the label name we show */
