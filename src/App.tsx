@@ -187,6 +187,7 @@ export function App() {
                         <Route path="/reset-password" element={<ResetPassword />} />
                         <Route path="/collections-hk" element={<CollectionsHK />} />
                         <Route path="/fifth-dinner" element={<LeanDinner key="V" n="V" />} />
+                        <Route path="/sixth-dinner" element={<LeanDinner key="VI" n="VI" />} />
                         <Route path="/wishlist" element={LOOKBOOK ? <Navigate to="/profile" replace /> : <WishlistHK />} />
                         <Route path="/staff/redeem" element={<StaffRedeem />} />
                         <Route path="/admin/brands" element={<AdminBrands />} />

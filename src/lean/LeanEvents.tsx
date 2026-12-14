@@ -7,7 +7,7 @@ import { Link } from 'react-router-dom';
 import { LeanHeader } from './LeanHeader';
 import { LeanFooter } from './LeanFooter';
 import { JoinPopup } from './JoinPopup';
-import { DINNERS, cld } from './dinners';
+import { DINNERS, cld, localThumb } from './dinners';
 import './lean.css';
 import { withMused } from './Mused';
 
@@ -32,7 +32,7 @@ export function LeanEvents() {
                     <div className="absolute inset-x-0 top-0 h-[80%] md:h-auto md:inset-y-0 md:left-auto md:w-[50%]">
                         <img
                             src={cld(HERO, 1800)}
-                            alt="Guests around the table at the fifth MUSED dinner in Hong Kong"
+                            alt={`Guests at the ${PAST[0].ordinal} MUSED dinner in ${PAST[0].place}`}
                             className="h-full w-full object-cover object-[22%_60%] md:object-[50%_45%]"
                             fetchPriority="high"
                         />
@@ -98,18 +98,18 @@ export function LeanEvents() {
                 <div className="mx-auto max-w-[1400px] px-5 md:px-6 flex items-end justify-between">
                     <div>
                         <p className="lean-label text-[10px] opacity-60">Past evenings</p>
-                        <h2 className="lean-display text-[34px] md:text-[44px] leading-[1.05] mt-3">Five tables so far.</h2>
+                        <h2 className="lean-display text-[34px] md:text-[44px] leading-[1.05] mt-3">Six tables so far.</h2>
                     </div>
                     <p className="md:hidden lean-label text-[9px] opacity-50 pb-2">Swipe</p>
                 </div>
 
-                <ul className="lean-chips mt-8 md:mt-9 flex md:grid md:grid-cols-5 gap-3 md:gap-6 overflow-x-auto snap-x snap-mandatory scroll-px-5 px-5 md:px-6 md:mx-auto md:max-w-[1400px] pb-2">
+                <ul className="lean-chips mt-8 md:mt-9 flex md:grid md:grid-cols-6 gap-3 md:gap-6 overflow-x-auto snap-x snap-mandatory scroll-px-5 px-5 md:px-6 md:mx-auto md:max-w-[1400px] pb-2">
                     {PAST.map((e) => (
                         <li key={e.n} className="snap-start shrink-0 w-[72%] sm:w-[44%] md:w-auto">
                             <Link to={e.to} className="group block">
                                 <div className="relative aspect-[3/4] overflow-hidden bg-plum/[0.06]">
                                     <img
-                                        src={e.image.startsWith('http') ? cld(e.image, 700) : e.image}
+                                        src={e.image.startsWith('http') ? cld(e.image, 700) : localThumb(e.image)}
                                         alt=""
                                         loading="lazy"
                                         className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.04]"

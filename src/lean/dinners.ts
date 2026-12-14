@@ -1,13 +1,18 @@
 // lean/dinners.ts
 // The past MUSED dinners, newest first: shown as cards on /events and as a
 // photo gallery on each dinner's own page (LeanDinner.tsx).
-// Photos: the first dinner's are in /public/dinnerimages; the others come
-// from the backend image library (GET /api/images), picked by upload date.
+// Photos: the first dinner's are in /public/dinnerimages and the sixth's in
+// /public/dinners/sixth (1800px, with 700px copies in its thumbs/ folder); the
+// others come from the backend image library (GET /api/images), picked by
+// upload date.
 import { useEffect, useState } from 'react';
 
 // Cloudinary resizes on request
 export const cld = (url: string, w: number) =>
     url.includes('/upload/') ? url.replace('/upload/', `/upload/w_${w},q_auto,f_auto/`) : url;
+
+// Local photos under /dinners/<name>/ have a small copy in /dinners/<name>/thumbs/
+export const localThumb = (url: string) => (url.startsWith('/dinners/') ? url.replace(/\/([^/]+)$/, '/thumbs/$1') : url);
 
 export interface Dinner {
     n: string;
@@ -24,6 +29,18 @@ export interface Dinner {
 }
 
 export const DINNERS: Dinner[] = [
+    {
+        n: 'VI',
+        ordinal: 'sixth',
+        title: 'Sixth Dinner',
+        name: 'Sixth Dinner',
+        place: 'London',
+        year: '2026',
+        note: 'The one in Chinatown, where we launched in London',
+        image: '/dinners/sixth/sd70.jpg',
+        to: '/sixth-dinner',
+        photos: { local: Array.from({ length: 101 }, (_, i) => `/dinners/sixth/sd${i + 1}.jpg`) },
+    },
     {
         n: 'V',
         ordinal: 'fifth',

@@ -8,12 +8,12 @@ import { Link } from 'react-router-dom';
 import { LeanHeader } from './LeanHeader';
 import { LeanFooter } from './LeanFooter';
 import { JoinPopup } from './JoinPopup';
-import { DINNERS, cld, useDinnerPhotos } from './dinners';
+import { DINNERS, cld, localThumb, useDinnerPhotos } from './dinners';
 import './lean.css';
 import { withMused } from './Mused';
 
 const isRemote = (u: string) => u.startsWith('http');
-const thumb = (u: string) => (isRemote(u) ? cld(u, 700) : u);
+const thumb = (u: string) => (isRemote(u) ? cld(u, 700) : localThumb(u));
 const large = (u: string) => (isRemote(u) ? cld(u, 1800) : u);
 
 export function LeanDinner({ n }: { n: string }) {
@@ -151,7 +151,7 @@ export function LeanDinner({ n }: { n: string }) {
                             <p className="lean-label text-[9px] opacity-60 flex items-center gap-2">
                                 <BackArrow /> All evenings
                             </p>
-                            <p className="lean-display text-[20px] md:text-[26px] leading-tight mt-2">Five tables so far</p>
+                            <p className="lean-display text-[20px] md:text-[26px] leading-tight mt-2">Six tables so far</p>
                         </Link>
                     )}
                     {older ? (
