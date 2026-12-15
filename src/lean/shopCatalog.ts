@@ -51,9 +51,44 @@ function fetchPage(
     }));
 }
 
+// ── All labels mixed (the default view: all pieces, newest) ──────────────────
+// The backend lists pieces label by label, so "All" would show one label's
+// pieces for pages. Instead the whole catalog (126 pieces now) is fetched once
+// and each label is spread evenly through it: a label with n pieces takes the
+// places (i + 0.5) / n along the list, so small labels show up as often, in
+// proportion, as big ones. The order is fixed, so Back lands on the same grid.
+
+const MIXED_FETCH = 200; // the most the backend serves per request
+
+function spreadLabels(products: ShopProduct[]): ShopProduct[] {
+    const groups = new Map<string, ShopProduct[]>();
+    for (const p of products) {
+        const k = (p.vendor ?? '').toLowerCase();
+        if (!groups.has(k)) groups.set(k, []);
+        groups.get(k)!.push(p);
+    }
+    const order = [...groups.keys()];
+    return order
+        .flatMap((k, g) => groups.get(k)!.map((p, i, all) => ({ p, at: (i + 0.5) / all.length, g })))
+        .sort((a, b) => a.at - b.at || a.g - b.g)
+        .map((x) => x.p);
+}
+
+async function fetchMixed(signal?: AbortSignal) {
+    const first = await fetchPage({ label: null, sort: 'new', offset: 0, limit: MIXED_FETCH }, signal);
+    const products = [...first.products];
+    while (products.length < first.total) {
+        const more = await fetchPage({ label: null, sort: 'new', offset: products.length, limit: MIXED_FETCH }, signal);
+        if (!more.products.length) break;
+        products.push(...more.products);
+    }
+    return { ...first, products: spreadLabels(products), total: products.length };
+}
+
 // ── Pieces ───────────────────────────────────────────────────────────────────
 
-type Entry = { items: ShopProduct[]; total: number; currency: string; vendor: string | null; at: number };
+/** In the mixed view, `all` holds the whole mixed catalog and `items` the part shown so far. */
+type Entry = { items: ShopProduct[]; total: number; currency: string; vendor: string | null; at: number; all?: ShopProduct[] };
 const pageCache = new Map<string, Entry>();
 
 type State = Omit<Entry, 'at'> & {
@@ -67,7 +102,12 @@ const cacheKey = (label: string | null, sort: ShopSort) => `${(label ?? '').toLo
 
 function fromCache(key: string, want: number): State | null {
     const hit = pageCache.get(key);
-    if (!hit || Date.now() - hit.at > CACHE_MS || hit.items.length < Math.min(want, hit.total)) return null;
+    if (!hit || Date.now() - hit.at > CACHE_MS) return null;
+    if (hit.all) {
+        const items = hit.all.slice(0, Math.max(want, hit.items.length));
+        return { key, status: 'ready', loadingMore: false, moreError: false, ...hit, items };
+    }
+    if (hit.items.length < Math.min(want, hit.total)) return null;
     return { key, status: 'ready', loadingMore: false, moreError: false, ...hit };
 }
 
@@ -103,9 +143,17 @@ export function useShopPage({ label, sort, pages }: { label: string | null; sort
         }
         const ctrl = new AbortController();
         setState((s) => ({ ...s, key, status: 'loading', items: [], total: 0, loadingMore: false, moreError: false }));
-        fetchPage({ label, sort, offset: 0, limit: want }, ctrl.signal)
+        const mixed = !label && sort === 'new';
+        (mixed ? fetchMixed(ctrl.signal) : fetchPage({ label, sort, offset: 0, limit: want }, ctrl.signal))
             .then((r) => {
-                const entry: Entry = { items: r.products, total: r.total, currency: r.currency, vendor: r.vendor, at: Date.now() };
+                const entry: Entry = {
+                    items: mixed ? r.products.slice(0, want) : r.products,
+                    all: mixed ? r.products : undefined,
+                    total: r.total,
+                    currency: r.currency,
+                    vendor: r.vendor,
+                    at: Date.now(),
+                };
                 pageCache.set(key, entry);
                 setState({ key, status: 'ready', loadingMore: false, moreError: false, ...entry });
             })
@@ -121,6 +169,14 @@ export function useShopPage({ label, sort, pages }: { label: string | null; sort
     const loadMore = useCallback(() => {
         const s = state;
         if (busy.current || s.status !== 'ready' || s.items.length >= s.total) return;
+        // Mixed view: the whole catalog is already here, show the next page of it
+        const all = pageCache.get(s.key)?.all;
+        if (all) {
+            const items = all.slice(0, s.items.length + PAGE_SIZE);
+            pageCache.set(s.key, { ...pageCache.get(s.key)!, items, at: Date.now() });
+            setState((prev) => (prev.key !== s.key ? prev : { ...prev, items }));
+            return;
+        }
         busy.current = true;
         setState((prev) => ({ ...prev, loadingMore: true, moreError: false }));
         fetchPage({ label, sort, offset: s.items.length, limit: PAGE_SIZE })

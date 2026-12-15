@@ -2,9 +2,11 @@
 // The wardrobe (the shop): a short plum intro, a sticky row of label filters (also set
 // from the URL, e.g. /wardrobe?label=SESSA, so the logo band can link straight
 // to a label), a sort, then the pieces in a quiet grid, a page at a time.
-// Filtering, sorting and paging happen on the server (lean/shopCatalog.ts);
+// Filtering, sorting and paging happen on the server (lean/shopCatalog.ts),
+// except the default view, which mixes every label through the grid;
 // ?page=3 keeps how far you had loaded, so Back returns to the same spot.
-import { useEffect, useState } from 'react';
+// "Show more pieces" adds the next page and scrolls down to it.
+import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useNavigationType, useSearchParams } from 'react-router-dom';
 import { LeanHeader } from './LeanHeader';
 import { LeanFooter } from './LeanFooter';
@@ -53,9 +55,30 @@ export function LeanShop() {
         const next = new URLSearchParams(params);
         if (value) next.set(key, value);
         else next.delete(key);
-        // A new label or sort starts again from the first page
-        if (key !== 'page') next.delete('page');
+        // A new label or sort starts again from the first page, at the top of the grid
+        if (key !== 'page') {
+            next.delete('page');
+            const top = (grid.current?.getBoundingClientRect().top ?? 0) + window.scrollY - 200;
+            if (window.scrollY > top) window.scrollTo({ top: Math.max(0, top) });
+        }
         setParams(next, { replace: true });
+    };
+
+    // "Show more pieces" takes you down to the first of the new pieces
+    const grid = useRef<HTMLUListElement>(null);
+    const [scrollFrom, setScrollFrom] = useState<number | null>(null);
+    useEffect(() => {
+        if (scrollFrom === null || pieces.length <= scrollFrom) return;
+        const first = grid.current?.children[scrollFrom] as HTMLElement | undefined;
+        setScrollFrom(null);
+        if (!first) return;
+        // Clear the header and the sticky label bar
+        const bar = document.querySelector('.lean-shop-bar')?.getBoundingClientRect().bottom ?? 120;
+        window.scrollTo({ top: window.scrollY + first.getBoundingClientRect().top - bar - 16, behavior: 'smooth' });
+    }, [pieces.length, scrollFrom]);
+    const showMore = () => {
+        setScrollFrom(pieces.length);
+        shop.loadMore();
     };
 
     // Keep ?page= in step with how many pages are loaded (for Back and shared links)
@@ -165,7 +188,7 @@ export function LeanShop() {
                         </button>
                     </div>
                 ) : (
-                    <ul className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-3 md:gap-x-6 gap-y-7 md:gap-y-10">
+                    <ul ref={grid} className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-3 md:gap-x-6 gap-y-7 md:gap-y-10">
                         {shop.status === 'loading'
                             ? Array.from({ length: 8 }, (_, i) => (
                                 <li key={i} aria-hidden="true">
@@ -188,7 +211,7 @@ export function LeanShop() {
                         </div>
                         <button
                             type="button"
-                            onClick={shop.loadMore}
+                            onClick={showMore}
                             disabled={shop.loadingMore}
                             className="group lean-btn lean-btn-line disabled:opacity-50"
                         >

@@ -1,5 +1,5 @@
 // App.tsx
-import { useEffect, lazy, Suspense } from 'react'
+import { useEffect, useRef, lazy, Suspense } from 'react'
 import { BrowserRouter as Router, Routes, Route, useLocation, Navigate, useParams, useNavigationType } from 'react-router-dom'
 import { AuthProvider } from './context'
 // import { Header } from './components/Header'
@@ -110,7 +110,14 @@ function ScrollToTop() {
         return () => window.removeEventListener('scroll', save);
     }, [key]);
 
+    // Only a new page starts at the top: a change to the same page's address
+    // (the wardrobe adding ?page=2 or a label filter) keeps you where you are
+    const lastPath = useRef<string | null>(null);
+
     useEffect(() => {
+        const samePage = lastPath.current === pathname;
+        lastPath.current = pathname;
+        if (samePage && navType !== 'POP') return;
         // The wardrobe puts you back where you were when you go Back to it
         if (navType === 'POP' && pathname === '/wardrobe') return;
         // Going Back elsewhere: return to the same spot on that page
