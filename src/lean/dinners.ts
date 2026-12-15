@@ -2,7 +2,8 @@
 // The past MUSED dinners, newest first: shown as cards on /events and as a
 // photo gallery on each dinner's own page (LeanDinner.tsx).
 // Photos: the first dinner's are in /public/dinnerimages and the sixth's in
-// /public/dinners/sixth (1800px, with 700px copies in its thumbs/ folder); the
+// /public/dinners/sixth (1800px, with 700px copies in its thumbs/ folder, and
+// its clips, 960px and at most 8 seconds, in film/); the
 // others come from the backend image library (GET /api/images), picked by
 // upload date.
 import { useEffect, useState } from 'react';
@@ -26,7 +27,19 @@ export interface Dinner {
     image: string;
     to: string;
     photos: { local: string[] } | { from?: string; until: string };
+    /** Short clips of the evening, shown above the photos */
+    film?: Clip[];
 }
+
+export interface Clip {
+    src: string;
+    poster: string;
+    portrait: boolean;
+}
+
+// One letter per clip, in the order they were filmed: p = portrait, l = landscape
+const clips = (dir: string, shapes: string): Clip[] =>
+    [...shapes].map((c, i) => ({ src: `${dir}/sf${i + 1}.mp4`, poster: `${dir}/sf${i + 1}.jpg`, portrait: c === 'p' }));
 
 export const DINNERS: Dinner[] = [
     {
@@ -40,6 +53,8 @@ export const DINNERS: Dinner[] = [
         image: '/dinners/sixth/sd1.jpg',
         to: '/sixth-dinner',
         photos: { local: Array.from({ length: 114 }, (_, i) => `/dinners/sixth/sd${i + 1}.jpg`) },
+        // Filmed by Harland Cossons
+        film: clips('/dinners/sixth/film', 'pplppppppplppllpppppllpplllllllllllllllllppllllllllpllplllllllllllpplplplppppppl'),
     },
     {
         n: 'V',

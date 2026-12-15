@@ -2,13 +2,15 @@
 // One past dinner: its cover photo fading into the plum, then every photo of
 // the evening in a gallery that keeps each photo's own shape. Tap a photo to
 // see it large, swipe or use the arrows to move through, and download it.
+// Dinners with clips show them first: silent loops that play while on screen,
+// and open large, with sound, in the same viewer.
 // At the end: the dinners either side, and an invitation to the next one.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { LeanHeader } from './LeanHeader';
 import { LeanFooter } from './LeanFooter';
 import { JoinPopup } from './JoinPopup';
-import { DINNERS, cld, localThumb, useDinnerPhotos } from './dinners';
+import { DINNERS, cld, localThumb, useDinnerPhotos, type Clip } from './dinners';
 import './lean.css';
 import { withMused } from './Mused';
 
@@ -28,6 +30,8 @@ export function LeanDinner({ n }: { n: string }) {
     const urls = photos.status === 'ready' ? photos.urls.filter((u) => !broken.has(u)) : [];
 
     const [open, setOpen] = useState<number | null>(null);
+    const [openClip, setOpenClip] = useState<number | null>(null);
+    const film = d.film ?? [];
     const [joinOpen, setJoinOpen] = useState(false);
     const closeJoin = useCallback(() => setJoinOpen(false), []);
 
@@ -41,7 +45,7 @@ export function LeanDinner({ n }: { n: string }) {
 
     const toGallery = (e: React.MouseEvent) => {
         e.preventDefault();
-        document.getElementById('gallery')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        document.getElementById(film.length ? 'film' : 'gallery')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     };
 
     return (
@@ -69,14 +73,16 @@ export function LeanDinner({ n }: { n: string }) {
                         <h1 className="lean-display text-[40px] md:text-[60px] lg:text-[72px] leading-[1] mt-4 md:max-w-[46%]">{withMused(d.name)}</h1>
                         <p className="lean-display text-[19px] md:text-[22px] leading-snug mt-4 opacity-90 md:max-w-[46%]">{withMused(d.note)}</p>
                         <p className="text-[15px] leading-relaxed mt-3 max-w-md opacity-75">
-                            Step inside our {d.ordinal} dinner. Browse the gallery and download your favourite moments.
+                            Step inside our {d.ordinal} dinner. {film.length ? 'Watch the clips, browse the gallery' : 'Browse the gallery'} and download your favourite moments.
                         </p>
                         <a href="#gallery" onClick={toGallery} className="group lean-btn lean-btn-cream mt-7 justify-between sm:justify-start py-4 sm:py-[0.8rem] w-full sm:w-auto max-w-md">
-                            See the photos <Arrow down />
+                            {film.length ? 'See the film and photos' : 'See the photos'} <Arrow down />
                         </a>
                     </div>
                 </div>
             </section>
+
+            {film.length > 0 && <Film clips={film} onOpen={setOpenClip} />}
 
             {/* ── The gallery ── */}
             <section id="gallery" className="scroll-mt-[57px] mx-auto max-w-[1400px] px-3 md:px-6 pt-8 md:pt-12 pb-10">
@@ -184,6 +190,16 @@ export function LeanDinner({ n }: { n: string }) {
             {open !== null && urls[open] && (
                 <Lightbox urls={urls} index={open} onIndex={setOpen} onClose={() => setOpen(null)} name={`${d.ordinal}-dinner`} />
             )}
+            {openClip !== null && film[openClip] && (
+                <Lightbox
+                    urls={film.map((c) => c.src)}
+                    posters={film.map((c) => c.poster)}
+                    index={openClip}
+                    onIndex={setOpenClip}
+                    onClose={() => setOpenClip(null)}
+                    name={`${d.ordinal}-dinner-clip`}
+                />
+            )}
             <JoinPopup open={joinOpen} onClose={closeJoin} />
         </div>
     );
@@ -196,8 +212,11 @@ function Lightbox({
     onIndex,
     onClose,
     name,
+    posters,
 }: {
     urls: string[];
+    /** Given for clips: the viewer plays them, with sound */
+    posters?: string[];
     index: number;
     onIndex: (i: number) => void;
     onClose: () => void;
@@ -207,6 +226,7 @@ function Lightbox({
     const go = useCallback((step: number) => onIndex((index + step + count) % count), [index, count, onIndex]);
     const touch = useRef<number | null>(null);
     const u = urls[index];
+    const what = posters ? 'clip' : 'photo';
 
     useEffect(() => {
         const onKey = (e: KeyboardEvent) => {
@@ -225,11 +245,12 @@ function Lightbox({
 
     // Neighbours load ahead, so swiping feels instant
     useEffect(() => {
+        if (posters) return;
         [1, -1].forEach((s) => {
             const img = new Image();
             img.src = large(urls[(index + s + count) % count]);
         });
-    }, [index, urls, count]);
+    }, [index, urls, count, posters]);
 
     // Cloudinary sends the file as a download; local photos use the download attribute
     const downloadHref = isRemote(u) ? u.replace('/upload/', '/upload/fl_attachment/') : u;
@@ -238,7 +259,7 @@ function Lightbox({
         <div
             role="dialog"
             aria-modal="true"
-            aria-label={`Photo ${index + 1} of ${count}`}
+            aria-label={`${what === 'clip' ? 'Clip' : 'Photo'} ${index + 1} of ${count}`}
             className="lean fixed inset-0 z-[70]"
             onTouchStart={(e) => (touch.current = e.touches[0].clientX)}
             onTouchEnd={(e) => {
@@ -259,21 +280,35 @@ function Lightbox({
             </div>
 
             <div className="relative flex-1 min-h-0 flex items-center justify-center p-3 md:p-8" onClick={onClose}>
-                <img
-                    key={u}
-                    src={large(u)}
-                    alt=""
-                    onClick={(e) => e.stopPropagation()}
-                    className="max-h-full max-w-full object-contain select-none"
-                    draggable={false}
-                />
+                {posters ? (
+                    <video
+                        key={u}
+                        src={u}
+                        poster={posters[index]}
+                        controls
+                        autoPlay
+                        playsInline
+                        onClick={(e) => e.stopPropagation()}
+                        onEnded={() => go(1)}
+                        className="max-h-full max-w-full object-contain"
+                    />
+                ) : (
+                    <img
+                        key={u}
+                        src={large(u)}
+                        alt=""
+                        onClick={(e) => e.stopPropagation()}
+                        className="max-h-full max-w-full object-contain select-none"
+                        draggable={false}
+                    />
+                )}
                 <button
                     type="button"
                     onClick={(e) => {
                         e.stopPropagation();
                         go(-1);
                     }}
-                    aria-label="Previous photo"
+                    aria-label={`Previous ${what}`}
                     className="hidden md:flex absolute left-4 top-1/2 -translate-y-1/2 h-12 w-12 items-center justify-center border border-cream/40 hover:bg-cream/10"
                 >
                     <BackArrow />
@@ -284,7 +319,7 @@ function Lightbox({
                         e.stopPropagation();
                         go(1);
                     }}
-                    aria-label="Next photo"
+                    aria-label={`Next ${what}`}
                     className="hidden md:flex absolute right-4 top-1/2 -translate-y-1/2 h-12 w-12 items-center justify-center border border-cream/40 hover:bg-cream/10"
                 >
                     <Arrow />
@@ -293,7 +328,7 @@ function Lightbox({
 
             {/* Phone: everything in thumb reach */}
             <div className="shrink-0 border-t border-cream/15 px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] flex gap-2">
-                <button type="button" onClick={() => go(-1)} aria-label="Previous photo" className="md:hidden shrink-0 w-[54px] flex items-center justify-center border border-cream/40">
+                <button type="button" onClick={() => go(-1)} aria-label={`Previous ${what}`} className="md:hidden shrink-0 w-[54px] flex items-center justify-center border border-cream/40">
                     <BackArrow />
                 </button>
                 <a
@@ -305,12 +340,83 @@ function Lightbox({
                 >
                     Download
                 </a>
-                <button type="button" onClick={() => go(1)} aria-label="Next photo" className="md:hidden shrink-0 w-[54px] flex items-center justify-center border border-cream/40">
+                <button type="button" onClick={() => go(1)} aria-label={`Next ${what}`} className="md:hidden shrink-0 w-[54px] flex items-center justify-center border border-cream/40">
                     <Arrow />
                 </button>
             </div>
             </div>
         </div>
+    );
+}
+
+// The clips: silent loops that play only while on screen (and load only then).
+// The first few show straight away; the rest come with "See all".
+const FIRST_CLIPS = 12;
+
+function Film({ clips, onOpen }: { clips: Clip[]; onOpen: (i: number) => void }) {
+    const [all, setAll] = useState(false);
+    const shown = all ? clips : clips.slice(0, FIRST_CLIPS);
+    return (
+        <section id="film" className="scroll-mt-[57px] mx-auto max-w-[1400px] px-3 md:px-6 pt-8 md:pt-12">
+            <div className="px-2 md:px-0 flex items-baseline justify-between mb-6 md:mb-8">
+                <p className="lean-label text-[10px] opacity-60">The evening in film</p>
+                <p className="lean-label text-[10px] opacity-60">{clips.length} clips</p>
+            </div>
+            <ul className="columns-2 md:columns-3 lg:columns-4 gap-2 md:gap-4">
+                {shown.map((c, k) => (
+                    <li key={c.src} className="mb-2 md:mb-4 break-inside-avoid">
+                        <button
+                            type="button"
+                            onClick={() => onOpen(k)}
+                            className="group relative block w-full overflow-hidden bg-plum/[0.06]"
+                            aria-label={`Play clip ${k + 1} with sound`}
+                        >
+                            <LoopClip clip={c} />
+                            <span className="absolute left-2.5 bottom-2.5 flex h-7 w-7 items-center justify-center rounded-full bg-plum-dark/55 text-cream backdrop-blur" aria-hidden="true">
+                                <svg width="9" height="10" viewBox="0 0 9 10"><path d="M0 0l9 5-9 5z" fill="currentColor" /></svg>
+                            </span>
+                        </button>
+                    </li>
+                ))}
+            </ul>
+            {!all && clips.length > FIRST_CLIPS && (
+                <div className="mt-8 md:mt-10 flex justify-center">
+                    <button type="button" onClick={() => setAll(true)} className="group lean-btn lean-btn-line py-4 sm:py-[0.8rem]">
+                        See all {clips.length} clips
+                    </button>
+                </div>
+            )}
+        </section>
+    );
+}
+
+function LoopClip({ clip }: { clip: Clip }) {
+    const ref = useRef<HTMLVideoElement>(null);
+    useEffect(() => {
+        const v = ref.current;
+        if (!v) return;
+        const io = new IntersectionObserver(
+            ([e]) => {
+                if (e.isIntersecting) v.play().catch(() => {});
+                else v.pause();
+            },
+            { rootMargin: '100px 0px' },
+        );
+        io.observe(v);
+        return () => io.disconnect();
+    }, []);
+    return (
+        <video
+            ref={ref}
+            src={clip.src}
+            poster={clip.poster}
+            muted
+            loop
+            playsInline
+            preload="none"
+            disablePictureInPicture
+            className={`w-full h-auto transition-transform duration-700 group-hover:scale-[1.03] ${clip.portrait ? 'aspect-[9/16]' : 'aspect-video'} object-cover`}
+        />
     );
 }
 
