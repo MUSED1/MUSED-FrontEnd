@@ -39,7 +39,7 @@ export const DINNERS: Dinner[] = [
         note: 'The one in Chinatown, where we launched in London',
         image: '/dinners/sixth/sd1.jpg',
         to: '/sixth-dinner',
-        photos: { local: Array.from({ length: 100 }, (_, i) => `/dinners/sixth/sd${i + 1}.jpg`) },
+        photos: { local: Array.from({ length: 99 }, (_, i) => `/dinners/sixth/sd${i + 1}.jpg`) },
     },
     {
         n: 'V',
