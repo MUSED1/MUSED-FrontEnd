@@ -67,7 +67,7 @@ export const BRANDS: Brand[] = [
         logo: { src: '/brands/sessa.png', h: 44 },
         inFlow: true,
         story: [
-            'Meet Venessa Endraos, Founder & Designer. Driven by a love of art and textiles, Venessa turned a lifelong dream into reality. With no formal fashion design training but a clear creative vision, she launched her debut collection, Metamorphosis, in 2026. Rooted in transformation and self-expression, her designs invite the wearer to become part of the creative process.',
+            'Meet Venessa Endraos, Founder & Designer. Driven by her love for textiles and fashion, Venessa studied textile design and luxury brand management before turning a lifelong dream into reality. With a clear creative vision, she launched her debut collection, Metamorphosis, in 2026. Rooted in transformation and self-expression, her designs invite the wearer to become part of the creative process.',
             'The signature Orion Jacket and Pants feature silver grommets through which silk scarves, ribbons and chains can be woven, allowing each piece to be reinvented time and time again.',
             'Because clothing should make room for individuality, not dictate it.',
         ],
