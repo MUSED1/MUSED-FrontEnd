@@ -80,22 +80,42 @@ interface Rate {
     currencyCode: string;
 }
 
+// One shipping service a brand offers (e.g. Yasoli: Standard or Express).
+interface ServiceChoice {
+    service: string;        // service name, sent back to pick it
+    title: string;          // what to show ("Complimentary Shipping" once free)
+    amount: string;
+    free: boolean;
+    transit: string | null;
+}
+
+// One brand parcel, priced by services/shippingProfiles.js (quoteParcel).
 interface BrandShipping {
     vendor: string;
+    brandKey: string;
     zone: string;
+    service: string;        // the service currently priced
     title: string;
     amount: string;
     transit: string | null;
+    choices: ServiceChoice[];
+    importFee: { title: string; amount: string; hsCodes: number } | null;
+    vat: { scheme: string; rate: number; amount: string; added: boolean } | null;
+    dutiesNotice: string | null;
 }
 
 interface Quote {
     diagnosis?: 'province' | 'address' | 'zone' | null;
     ratesExpected?: boolean;
-    blocked?: { vendor: string; reason: 'no-profile' | 'no-country'; message: string }[];
+    // uk_minimum: UK parcel under £140. not_shipping: brand off for this country.
+    // no_profile: brand has no shipping rules yet.
+    blocked?: { vendor: string; reason: 'uk_minimum' | 'not_shipping' | 'no_profile'; message: string }[];
     brandShipping?: BrandShipping[];
+    notices?: string[];     // distinct duties notices across the parcels
     currency: string;
     subtotal: string;
     shipping: string;
+    importFees?: string;    // sum of the "EU import fee" lines
     tax: string;
     total: string;
     rates: Rate[];
@@ -141,6 +161,8 @@ export function ShopifyTest() {
 
     const [quote, setQuote] = useState<Quote | null>(null);
     const [selectedRate, setSelectedRate] = useState('');
+    // Service picked per brand ({ yasoli: 'Express Shipping' }). Empty = cheapest.
+    const [brandServices, setBrandServices] = useState<Record<string, string>>({});
     const [quoting, setQuoting] = useState(false);
     const [paying, setPaying] = useState(false);
     const [checkoutError, setCheckoutError] = useState('');
@@ -180,6 +202,7 @@ export function ShopifyTest() {
     const resetQuote = () => {
         setQuote(null);
         setSelectedRate('');
+        setBrandServices({});
     };
 
     const cartSubtotal = useMemo(
@@ -240,8 +263,9 @@ export function ShopifyTest() {
         resetQuote();
     };
 
-    const requestBody = () => ({
+    const requestBody = (services = brandServices) => ({
         items: cart.map(l => ({ variantId: l.variantId, quantity: l.quantity })),
+        brandServices: services,
         email: form.email,
         address: {
             firstName: form.firstName,
@@ -268,13 +292,13 @@ export function ShopifyTest() {
     // Prices the cart for the address. Call without a handle to list the
     // shipping options, and again with a handle to price a chosen option.
     // Rates are identified by title: Shopify's handles change on every request.
-    const getQuote = async (rate?: Rate) => {
+    const getQuote = async (rate?: Rate, services = brandServices) => {
         setCheckoutError('');
         setQuoting(true);
         try {
             const res = await axios.post(
                 `${API_URL}/shopify/shipping-rates`,
-                { ...requestBody(), shippingRateHandle: rate?.handle, shippingRateTitle: rate?.title },
+                { ...requestBody(services), shippingRateHandle: rate?.handle, shippingRateTitle: rate?.title },
                 { headers: authHeader() }
             );
             const q: Quote = res.data.quote;
@@ -286,6 +310,15 @@ export function ShopifyTest() {
         } finally {
             setQuoting(false);
         }
+    };
+
+    // A brand's service changed (e.g. Standard -> Express): price it again,
+    // keeping the Shopify rate already chosen for brands without a profile.
+    const pickService = (brandKey: string, service: string) => {
+        const next = { ...brandServices, [brandKey]: service };
+        setBrandServices(next);
+        const chosen = quote?.rates.find(r => r.title === selectedRate);
+        getQuote(chosen, next);
     };
 
     const pay = async () => {
@@ -522,38 +555,89 @@ export function ShopifyTest() {
 
                                     {quote && (
                                         <div className="space-y-3">
-                                            {/* Brand shipping profiles (e.g. Sessa), priced from the brand's own rate table */}
+                                            {/* One parcel per brand, priced by services/shippingProfiles.js */}
                                             {quote.brandShipping?.map(b => (
                                                 <div
-                                                    key={b.vendor}
-                                                    className="flex items-start justify-between gap-3 rounded-2xl border border-plum-dark/15 px-4 py-2.5 text-sm"
+                                                    key={b.brandKey || b.vendor}
+                                                    className="space-y-2 rounded-2xl border border-plum-dark/15 px-4 py-2.5 text-sm"
                                                 >
-                                                    <span>
-                                                        <span className="block text-plum-dark">
-                                                            {b.vendor} · {b.title}
-                                                        </span>
-                                                        <span className="block text-xs text-plum/50">
-                                                            {b.zone}
-                                                            {b.transit ? ` · ${b.transit}` : ''}
-                                                        </span>
-                                                    </span>
-                                                    <span className="shrink-0">
-                                                        {Number(b.amount) === 0 ? 'Free' : money(b.amount, quote.currency)}
-                                                    </span>
+                                                    <p className="text-[11px] uppercase tracking-label text-plum/50">
+                                                        {b.vendor} · {b.zone}
+                                                    </p>
+
+                                                    {/* Shipping: radio list when the brand offers several services */}
+                                                    {(b.choices.length > 1 ? b.choices : [b]).map(c => (
+                                                        <label
+                                                            key={c.service || c.title}
+                                                            className={`flex items-start justify-between gap-3 ${b.choices.length > 1 ? 'cursor-pointer' : ''}`}
+                                                        >
+                                                            <span className="flex items-start gap-2">
+                                                                {b.choices.length > 1 && (
+                                                                    <input
+                                                                        type="radio"
+                                                                        name={`service-${b.brandKey}`}
+                                                                        checked={b.service === c.service}
+                                                                        disabled={quoting}
+                                                                        onChange={() => pickService(b.brandKey, c.service)}
+                                                                        className="mt-1 accent-[#3D1028]"
+                                                                    />
+                                                                )}
+                                                                <span>
+                                                                    <span className="block text-plum-dark">{c.title}</span>
+                                                                    {c.transit && (
+                                                                        <span className="block text-xs text-plum/50">{c.transit}</span>
+                                                                    )}
+                                                                </span>
+                                                            </span>
+                                                            <span className="shrink-0">
+                                                                {Number(c.amount) === 0 ? 'Free' : money(c.amount, quote.currency)}
+                                                            </span>
+                                                        </label>
+                                                    ))}
+
+                                                    {/* EU import fee (non-EU brands, parcels of €150 or less) */}
+                                                    {b.importFee && (
+                                                        <div className="flex justify-between gap-3 text-plum-dark">
+                                                            <span>{b.importFee.title}</span>
+                                                            <span className="shrink-0">{money(b.importFee.amount, quote.currency)}</span>
+                                                        </div>
+                                                    )}
+
+                                                    {/* VAT on this parcel */}
+                                                    {b.vat && Number(b.vat.amount) > 0 && (
+                                                        <div className="flex justify-between gap-3 text-xs text-plum/60">
+                                                            <span>
+                                                                VAT {+(b.vat.rate * 100).toFixed(1)}%{b.vat.added ? '' : ' (included)'}
+                                                            </span>
+                                                            <span className="shrink-0">{money(b.vat.amount, quote.currency)}</span>
+                                                        </div>
+                                                    )}
+
+                                                    {b.dutiesNotice && (
+                                                        <p className="text-xs text-plum/60">{b.dutiesNotice}</p>
+                                                    )}
                                                 </div>
                                             ))}
 
                                             {quote.blocked?.map(b => (
                                                 <p key={`${b.vendor}-${b.reason}`} className="rounded-2xl bg-[#C9614E]/10 p-3 text-xs text-[#C9614E]">
-                                                    {b.message} Please{' '}
-                                                    {CONTACT_EMAIL ? (
-                                                        <a href={`mailto:${CONTACT_EMAIL}`} className="underline">
-                                                            contact us
-                                                        </a>
-                                                    ) : (
-                                                        'contact us'
-                                                    )}{' '}
-                                                    and we'll see what we can do.
+                                                    <span className="font-medium">{b.vendor}: </span>
+                                                    {b.message}
+                                                    {/* "Contact us" only where we can't sell at all yet; the UK
+                                                        minimum is solved by adding more from that brand. */}
+                                                    {b.reason !== 'uk_minimum' && (
+                                                        <>
+                                                            {' '}Please{' '}
+                                                            {CONTACT_EMAIL ? (
+                                                                <a href={`mailto:${CONTACT_EMAIL}`} className="underline">
+                                                                    contact us
+                                                                </a>
+                                                            ) : (
+                                                                'contact us'
+                                                            )}{' '}
+                                                            and we'll see what we can do.
+                                                        </>
+                                                    )}
                                                 </p>
                                             ))}
 
@@ -598,6 +682,9 @@ export function ShopifyTest() {
                                             <div className="space-y-1 border-t border-plum-dark/10 pt-3 text-sm text-plum-dark">
                                                 <div className="flex justify-between"><span>Subtotal</span><span>{money(quote.subtotal, quote.currency)}</span></div>
                                                 <div className="flex justify-between"><span>Shipping</span><span>{money(quote.shipping, quote.currency)}</span></div>
+                                                {Number(quote.importFees || 0) > 0 && (
+                                                    <div className="flex justify-between"><span>EU import fees</span><span>{money(quote.importFees!, quote.currency)}</span></div>
+                                                )}
                                                 <div className="flex justify-between"><span>Tax</span><span>{money(quote.tax, quote.currency)}</span></div>
                                                 <div className="flex justify-between font-medium"><span>Total</span><span>{money(quote.total, quote.currency)}</span></div>
                                             </div>
