@@ -121,6 +121,39 @@ interface Quote {
     rates: Rate[];
 }
 
+// Fills in anything the backend left out, so an older backend (or a missing
+// field) can never crash the page. Older backends send brandShipping without
+// choices / brandKey / importFee / vat / dutiesNotice.
+const normalizeQuote = (raw: Partial<Quote> | null | undefined): Quote => {
+    const q = raw || {};
+    return {
+        diagnosis: q.diagnosis ?? null,
+        ratesExpected: !!q.ratesExpected,
+        blocked: Array.isArray(q.blocked) ? q.blocked : [],
+        notices: Array.isArray(q.notices) ? q.notices : [],
+        brandShipping: (Array.isArray(q.brandShipping) ? q.brandShipping : []).map(b => ({
+            vendor: b.vendor ?? '',
+            brandKey: b.brandKey ?? b.vendor ?? '',
+            zone: b.zone ?? '',
+            service: b.service ?? b.title ?? '',
+            title: b.title ?? '',
+            amount: String(b.amount ?? '0'),
+            transit: b.transit ?? null,
+            choices: Array.isArray(b.choices) ? b.choices : [],
+            importFee: b.importFee ?? null,
+            vat: b.vat ?? null,
+            dutiesNotice: b.dutiesNotice ?? null
+        })),
+        currency: q.currency || 'USD',
+        subtotal: String(q.subtotal ?? '0'),
+        shipping: String(q.shipping ?? '0'),
+        importFees: String(q.importFees ?? '0'),
+        tax: String(q.tax ?? '0'),
+        total: String(q.total ?? '0'),
+        rates: Array.isArray(q.rates) ? q.rates : []
+    };
+};
+
 const emptyForm = {
     email: '',
     firstName: '',
@@ -301,7 +334,7 @@ export function ShopifyTest() {
                 { ...requestBody(services), shippingRateHandle: rate?.handle, shippingRateTitle: rate?.title },
                 { headers: authHeader() }
             );
-            const q: Quote = res.data.quote;
+            const q = normalizeQuote(res.data.quote);
             // Keep the earlier option list if Shopify omits it on the second pass
             setQuote(prev => ({ ...q, rates: q.rates.length ? q.rates : prev?.rates ?? [] }));
             if (rate) setSelectedRate(rate.title);
