@@ -29,20 +29,22 @@ interface SavedState {
 }
 
 // Send likes and pre-reserves to the backend (POST /api/interest), so the
-// founders can see what people love. Off until the backend endpoint exists
-// (see docs/interest-api.md). When switching on, also update the Privacy
-// Policy ("What stays on your device") in legalContent.ts.
-export const SEND_INTEREST = false;
+// founders can see what people love (backend: routes/interest.js).
+// Switched on: the Privacy Policy ("What stays on your device") in
+// legalContent.ts must say likes and the email are now sent to MUSED.
+export const SEND_INTEREST = true;
 
 const KEYS = { liked: 'mused-liked', reserved: 'mused-reserved' } as const;
 const DEVICE_KEY = 'mused-device';
 const CONTACT_KEY = 'mused-contact';
+// Set once this browser's earlier likes have been sent (see sendExistingLikes)
+const SENT_KEY = 'mused-interest-sent';
 
 // While designing locally only: open any page with ?reset to forget this
 // browser's pieces and details and see the site as a new visitor.
 // Never runs on the live site.
 if (typeof window !== 'undefined' && import.meta.env.DEV && new URLSearchParams(window.location.search).has('reset')) {
-    for (const k of [KEYS.liked, KEYS.reserved, DEVICE_KEY, CONTACT_KEY]) localStorage.removeItem(k);
+    for (const k of [KEYS.liked, KEYS.reserved, DEVICE_KEY, CONTACT_KEY, SENT_KEY]) localStorage.removeItem(k);
     const url = new URL(window.location.href);
     url.searchParams.delete('reset');
     window.history.replaceState(null, '', url.pathname + url.search + url.hash);
@@ -141,6 +143,22 @@ function sendInterest(type: InterestType, piece: Pick<SavedPiece, 'handle' | 'ti
     );
 }
 
+// Likes made before sending was switched on exist only in this browser.
+// Send them once, so the founders see them too. Safe to repeat: the backend
+// keeps one record per visitor and piece. Only for visitors who have given
+// their details (everyone who liked something has, via the like form).
+function sendExistingLikes() {
+    if (!SEND_INTEREST || typeof window === 'undefined') return;
+    try {
+        if (localStorage.getItem(SENT_KEY)) return;
+        if (state.liked.length && !lastContact().email) return; // wait until we know them
+        state.liked.slice(0, 100).forEach((piece) => sendInterest('like', piece));
+        localStorage.setItem(SENT_KEY, '1');
+    } catch {
+        /* storage blocked: try again next visit */
+    }
+}
+
 export const saved = {
     like(piece: SavedPiece) {
         if (state.liked.some((x) => x.handle === piece.handle)) return;
@@ -200,8 +218,12 @@ export function rememberContact(next: Contact) {
         /* ignore */
     }
     contactListeners.forEach((l) => l());
+    sendExistingLikes(); // now that we know them
 }
 export const fullName = (c: Contact) => `${c.firstName} ${c.surname}`.trim();
+
+// Send this browser's earlier likes once (needs `contact`, defined just above)
+sendExistingLikes();
 
 export function useContact(): Contact {
     return useSyncExternalStore(

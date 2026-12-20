@@ -5,7 +5,7 @@ import { AuthProvider } from './context'
 // import { Header } from './components/Header'
 // import { Hero } from './components/Hero'
 // import { BrandStory } from './components/BrandStory'
-
+import { AdminLikes } from './lean/AdminLikes';
 import { MusedLanding } from './components/MusedLanding'
 // import { JoinWsb } from './components/JoinWsb.tsx'
 // import { HowItWorks } from './components/HowItWorks.tsx'
@@ -212,6 +212,7 @@ export function App() {
                         <Route path="/shipping-estimate" element={<ShippingEstimate />} />
                         <Route path="/shopify-test" element={<ShopifyTest />} />
                         <Route path="/order-confirmation/:ref" element={<ShopifyOrderConfirmation />} />
+                        <Route path="/admin/likes" element={<AdminLikes />} />
                     </Routes>
                 </Suspense>
             </Router>

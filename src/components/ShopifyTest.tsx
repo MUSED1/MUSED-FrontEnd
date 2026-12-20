@@ -169,6 +169,25 @@ const emptyForm = {
 // Optional: set VITE_CONTACT_EMAIL to turn "contact us" into a mailto link.
 const CONTACT_EMAIL = import.meta.env.VITE_CONTACT_EMAIL as string | undefined;
 
+// After payment, Shopify's "Continue shopping" opens the Shopify store's home
+// page. The MUSED redirect theme sends it on to /order-confirmation/<orderRef>,
+// but only if it knows the order. So before checkout we pass through the store
+// once with the order in the #fragment; the theme saves it and goes straight on
+// to the checkout.
+// Turn on with VITE_SHOPIFY_ORDER_HANDOFF=true ONLY once the redirect theme
+// v1.1 is published: without it, this link would stop at the store's home page.
+const ORDER_HANDOFF = import.meta.env.VITE_SHOPIFY_ORDER_HANDOFF === 'true';
+
+const checkoutLink = (checkoutUrl: string, orderRef?: string) => {
+    if (!ORDER_HANDOFF || !orderRef) return checkoutUrl;
+    try {
+        const url = new URL(checkoutUrl);
+        return `${url.origin}/#mused_order=${encodeURIComponent(orderRef)}&mused_next=${encodeURIComponent(url.pathname + url.search)}`;
+    } catch {
+        return checkoutUrl;
+    }
+};
+
 const authHeader = () => ({ Authorization: `Bearer ${localStorage.getItem('token')}` });
 
 const errMsg = (err: unknown) =>
@@ -373,11 +392,11 @@ export function ShopifyTest() {
             const { checkoutUrl, orderRef } = res.data;
             if (payTab && orderRef) {
                 // Shopify's payment page opens in the new tab; this tab waits on our confirmation page.
-                payTab.location.href = checkoutUrl;
+                payTab.location.href = checkoutLink(checkoutUrl, orderRef);
                 navigate(`/order-confirmation/${orderRef}`);
             } else {
                 payTab?.close();
-                window.location.href = checkoutUrl;
+                window.location.href = checkoutLink(checkoutUrl, orderRef);
             }
         } catch (err) {
             payTab?.close();
@@ -636,12 +655,10 @@ export function ShopifyTest() {
                                                         </div>
                                                     )}
 
-                                                    {/* VAT on this parcel */}
+                                                    {/* VAT inside this parcel's amounts (not added on top) */}
                                                     {b.vat && Number(b.vat.amount) > 0 && (
                                                         <div className="flex justify-between gap-3 text-xs text-plum/60">
-                                                            <span>
-                                                                VAT {+(b.vat.rate * 100).toFixed(1)}%{b.vat.added ? '' : ' (included)'}
-                                                            </span>
+                                                            <span>Includes VAT ({+(b.vat.rate * 100).toFixed(1)}%)</span>
                                                             <span className="shrink-0">{money(b.vat.amount, quote.currency)}</span>
                                                         </div>
                                                     )}
@@ -718,8 +735,11 @@ export function ShopifyTest() {
                                                 {Number(quote.importFees || 0) > 0 && (
                                                     <div className="flex justify-between"><span>EU import fees</span><span>{money(quote.importFees!, quote.currency)}</span></div>
                                                 )}
-                                                <div className="flex justify-between"><span>Tax</span><span>{money(quote.tax, quote.currency)}</span></div>
                                                 <div className="flex justify-between font-medium"><span>Total</span><span>{money(quote.total, quote.currency)}</span></div>
+                                                {/* VAT is already inside the amounts above, so it's not added to the total */}
+                                                {Number(quote.tax) > 0 && (
+                                                    <div className="flex justify-between text-xs text-plum/60"><span>Includes VAT</span><span>{money(quote.tax, quote.currency)}</span></div>
+                                                )}
                                             </div>
 
                                             <button
