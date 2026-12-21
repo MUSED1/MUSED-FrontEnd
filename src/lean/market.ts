@@ -1,7 +1,7 @@
 // lean/market.ts
 // Where the visitor is shopping from, so every price on the site is the one
 // Shopify will charge them: the EU sees its euro prices (VAT included), the UK
-// and the US see dollars. We sell to the US, the UK and the EU only.
+// sees pounds (no VAT: MUSED isn't UK-registered yet) and the US dollars. We sell to the US, the UK and the EU only.
 // Guessed from the browser's time zone on the first visit, then kept in
 // localStorage once the visitor picks a country. Shared through useCountry().
 import { useSyncExternalStore } from 'react';
@@ -96,7 +96,8 @@ export function chooseCountry(code: string) {
 }
 
 /** Currency each country shops in, as Shopify charges it */
-export const currencyOf = (code: string) => (isEU(code) ? { symbol: '€', code: 'EUR' } : { symbol: '$', code: 'USD' });
+export const currencyOf = (code: string) =>
+    isEU(code) ? { symbol: '€', code: 'EUR' } : code === 'GB' ? { symbol: '£', code: 'GBP' } : { symbol: '$', code: 'USD' };
 
 /** The country's flag, from its two letters */
 export const flagOf = (code: string) =>
