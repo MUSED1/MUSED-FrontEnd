@@ -9,8 +9,10 @@ import { LeanHeader } from './LeanHeader';
 import { LeanFooter } from './LeanFooter';
 import { PieceCard } from './PieceCard';
 import { bag } from './bag';
-import { formatPrice, sized, useProduct, useShopProducts, type ProductDetail } from './shopData';
+import { formatPrice, hasStorefront, sized, useProduct, useShopProducts, type ProductDetail } from './shopData';
 import { HeartButton } from './HeartButton';
+import { CountryPicker } from './CountryPicker';
+import { DDU_NOTICE, finalPrice, isEU, useCountry } from './market';
 import { LOOKBOOK, askToLike, useSaved } from './saved';
 import { brandByVendor, labelPath, type Brand } from './brands';
 import './lean.css';
@@ -91,7 +93,11 @@ function Piece({ product: p, currency }: { product: ProductDetail; currency: str
                 p.options.every((o) => o.name === name || p.choices[v.id]?.[o.name] === picked[o.name]),
         );
 
-    const price = variant ? Number(variant.price) : Number(p.variants[0]?.price);
+    const country = useCountry();
+    const listPrice = variant ? Number(variant.price) : Number(p.variants[0]?.price);
+    // EU, brand outside the EU, over €150: shown without VAT (paid on delivery)
+    const charged = finalPrice(p.vendor, listPrice, country);
+    const price = charged.price;
     const canBuy = !!variant?.availableForSale;
     const optionText = p.options.length && variant ? variant.title : null;
     const piece = {
@@ -126,7 +132,7 @@ function Piece({ product: p, currency }: { product: ProductDetail; currency: str
             title: p.title,
             vendor: p.vendor,
             variantTitle: p.options.length ? variant.title : null,
-            price: Number(variant.price),
+            price: Number(variant.price), // Shopify's price; the bag applies the €150 rule per brand
             currency,
             image: p.images[0]?.url ?? null,
         });
@@ -156,6 +162,14 @@ function Piece({ product: p, currency }: { product: ProductDetail; currency: str
                             <HeartButton piece={piece} size={24} className="shrink-0 h-11 w-11 -mr-2.5 mt-2 text-plum" />
                         </div>
                         <p className="text-[18px] mt-3">{formatPrice(price, currency)}</p>
+                        <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
+                            <CountryPicker />
+                            {hasStorefront && isEU(country) && (
+                                <span className="text-[12px] opacity-60">
+                                    {charged.ddu ? 'Excl. VAT · import VAT and duties paid on delivery' : 'VAT included'}
+                                </span>
+                            )}
+                        </div>
 
                         {p.options.map((o) => (
                             <fieldset key={o.name} className="mt-7">
@@ -201,7 +215,9 @@ function Piece({ product: p, currency }: { product: ProductDetail; currency: str
                         <p className="text-[13px] mt-3 opacity-70">
                             {LOOKBOOK
                                 ? 'We’re not selling just yet. Add it to your pieces and we’ll email you first when it’s yours to buy.'
-                                : 'Shipped by the designer. Shipping and duties are shown at checkout.'}
+                                : charged.ddu
+                                  ? `Shipped by the designer from outside the EU. ${DDU_NOTICE}`
+                                  : 'Shipped by the designer. Shipping and duties are shown at checkout.'}
                         </p>
 
                         {details && (

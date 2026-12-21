@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { CreditCard, Loader2, MapPin, Minus, Plus, ShoppingBag, Trash2, Truck } from 'lucide-react';
+import { getCountry } from '../lean/market';
 import { Header } from './Header';
 import { Footer } from './Footer';
 import { useAuth } from '../hooks/useAuth';
@@ -154,6 +155,35 @@ const normalizeQuote = (raw: Partial<Quote> | null | undefined): Quote => {
     };
 };
 
+// Brands that ship duties unpaid (DDU): the customer pays import duties and
+// taxes on delivery, so checkout must say so. Used only when the backend sends
+// no dutiesNotice of its own for that brand. Keys are the brand name in lower case.
+const DDU_NOTICE = 'Import duties and taxes are not included and are paid by you on delivery.';
+const EU_COUNTRIES = ['AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'GR', 'HU', 'IE', 'IT', 'LV', 'LT', 'LU', 'MT', 'NL', 'PL', 'PT', 'RO', 'SK', 'SI', 'ES', 'SE', 'MC'];
+const DDU_BRANDS: Record<string, { us: boolean; uk: boolean; euOver150: boolean }> = {
+    yasoli: { us: true, uk: true, euOver150: true },   // Brazil, DDU confirmed 19 Dec
+    kimooncho: { us: true, uk: true, euOver150: false }, // Italy (EU to EU has no customs), DDU accepted 19 Dec
+    // EU orders over €150 are DDU for every brand outside the EU (decided 21 Dec)
+    sessa: { us: false, uk: false, euOver150: true },
+    'maela co.': { us: false, uk: false, euOver150: true },
+    'riide studio': { us: false, uk: false, euOver150: true },
+    riide: { us: false, uk: false, euOver150: true }
+};
+const dduNotice = (b: BrandShipping, country: string, quoteTax: string): string | null => {
+    const rule = DDU_BRANDS[(b.vendor || b.brandKey).trim().toLowerCase()];
+    if (!rule) return null;
+    const c = country.trim().toUpperCase();
+    if (c === 'US') return rule.us ? DDU_NOTICE : null;
+    if (c === 'GB') return rule.uk ? DDU_NOTICE : null;
+    // EU: no VAT collected at checkout means the parcel is over €150 (no IOSS),
+    // so VAT and duty are due at the door
+    if (rule.euOver150 && EU_COUNTRIES.includes(c)) {
+        const vatCollected = b.vat ? Number(b.vat.amount) > 0 : Number(quoteTax) > 0;
+        return vatCollected ? null : DDU_NOTICE;
+    }
+    return null;
+};
+
 const emptyForm = {
     email: '',
     firstName: '',
@@ -209,7 +239,11 @@ export function ShopifyTest() {
 
     const [variantChoice, setVariantChoice] = useState<Record<string, string>>({});
     const [cart, setCart] = useState<CartLine[]>([]);
-    const [form, setForm] = useState(emptyForm);
+    // Start from the country the shop prices were shown for
+    const [form, setForm] = useState(() => ({
+        ...emptyForm,
+        countryCode: COUNTRIES.some(c => c.code === getCountry()) ? getCountry() : emptyForm.countryCode
+    }));
 
     const [quote, setQuote] = useState<Quote | null>(null);
     const [selectedRate, setSelectedRate] = useState('');
@@ -663,8 +697,8 @@ export function ShopifyTest() {
                                                         </div>
                                                     )}
 
-                                                    {b.dutiesNotice && (
-                                                        <p className="text-xs text-plum/60">{b.dutiesNotice}</p>
+                                                    {(b.dutiesNotice || dduNotice(b, form.countryCode, quote.tax)) && (
+                                                        <p className="text-xs text-plum/60">{b.dutiesNotice || dduNotice(b, form.countryCode, quote.tax)}</p>
                                                     )}
                                                 </div>
                                             ))}

@@ -12,6 +12,7 @@
 import { useEffect, useState } from 'react';
 import axios from 'axios';
 import { fromShopifyVendor } from './vendorNames';
+import { getCountry, useCountry } from './market';
 
 const API_URL = import.meta.env.VITE_API_URL?.replace('/auth', '') || 'https://mused-backend.onrender.com/api';
 const STORE_DOMAIN = (import.meta.env.VITE_SHOPIFY_STORE_DOMAIN as string | undefined) || 'phpqez-i7.myshopify.com';
@@ -40,7 +41,7 @@ export type ShopState =
     | { status: 'error'; products: ShopProduct[]; currency: string };
 
 const PRODUCTS_QUERY = `
-query Products($after: String) {
+query Products($after: String, $country: CountryCode) @inContext(country: $country) {
   products(first: 100, after: $after, sortKey: CREATED_AT, reverse: true) {
     pageInfo { hasNextPage endCursor }
     nodes {
@@ -73,13 +74,13 @@ export async function storefront<T>(query: string, variables: Record<string, unk
 export const hasStorefront = !!STOREFRONT_TOKEN;
 
 // Every product, newest first, following Shopify's pages of 100
-async function loadFromStorefront() {
+async function loadFromStorefront(country: string) {
     const products: ShopProduct[] = [];
     let currency = 'USD';
     let after: string | null = null;
     for (let page = 0; page < 20; page++) {
         const data: { products: { pageInfo: { hasNextPage: boolean; endCursor: string | null }; nodes: StorefrontProduct[] } } =
-            await storefront(PRODUCTS_QUERY, { after });
+            await storefront(PRODUCTS_QUERY, { after, country });
         for (const n of data.products.nodes) {
             const variants = n.variants.nodes.map((v) => {
                 currency = v.price.currencyCode || currency;
@@ -107,32 +108,34 @@ function loadFromBackend() {
     }));
 }
 
-// Fetched once per visit and shared by every page that needs it
-let cache: Promise<{ products: ShopProduct[]; currency: string }> | null = null;
+// Fetched once per visit and country, and shared by every page that needs it
+const caches = new Map<string, Promise<{ products: ShopProduct[]; currency: string }>>();
 
-function load() {
+function load(country = getCountry()) {
+    let cache = caches.get(country);
     if (!cache) {
-        cache = (hasStorefront ? loadFromStorefront() : loadFromBackend())
-            .catch((err) => {
-                cache = null; // let the next visit try again
-                throw err;
-            });
+        cache = (hasStorefront ? loadFromStorefront(country) : loadFromBackend()).catch((err) => {
+            caches.delete(country); // let the next visit try again
+            throw err;
+        });
+        caches.set(country, cache);
     }
     return cache;
 }
 
 export function useShopProducts(): ShopState {
+    const country = useCountry();
     const [state, setState] = useState<ShopState>({ status: 'loading', products: [], currency: 'USD' });
 
     useEffect(() => {
         let alive = true;
-        load()
+        load(country)
             .then(({ products, currency }) => alive && setState({ status: 'ready', products, currency }))
             .catch(() => alive && setState((s) => ({ ...s, status: 'error' })));
         return () => {
             alive = false;
         };
-    }, []);
+    }, [country]);
 
     return state;
 }
@@ -168,7 +171,7 @@ export interface ProductDetail extends ShopProduct {
 }
 
 const PRODUCT_QUERY = `
-query Product($handle: String!) {
+query Product($handle: String!, $country: CountryCode) @inContext(country: $country) {
   product(handle: $handle) {
     id title handle vendor descriptionHtml
     featuredImage { url altText }
@@ -203,9 +206,9 @@ interface StorefrontProductDetail {
 const isDefault = (options: { name: string; values: string[] }[]) =>
     options.length === 1 && options[0].values.length === 1 && options[0].values[0] === 'Default Title';
 
-async function loadDetail(handle: string): Promise<{ product: ProductDetail | null; currency: string }> {
+async function loadDetail(handle: string, country: string): Promise<{ product: ProductDetail | null; currency: string }> {
     if (hasStorefront) {
-        const data = await storefront<{ product: StorefrontProductDetail | null }>(PRODUCT_QUERY, { handle });
+        const data = await storefront<{ product: StorefrontProductDetail | null }>(PRODUCT_QUERY, { handle, country });
         const n = data.product;
         if (!n) return { product: null, currency: 'USD' };
         const currency = n.variants.nodes[0]?.price.currencyCode || 'USD';
@@ -237,7 +240,7 @@ async function loadDetail(handle: string): Promise<{ product: ProductDetail | nu
     }
 
     // Backend feed: one image, no description, variants named by title
-    const { products, currency } = await load();
+    const { products, currency } = await load(country);
     const p = products.find((x) => x.handle === handle);
     if (!p) return { product: null, currency };
     let options = [{ name: 'Option', values: p.variants.map((v) => v.title) }];
@@ -261,13 +264,14 @@ export type ProductState =
     | { status: 'ready'; product: ProductDetail; currency: string };
 
 export function useProduct(handle: string | undefined): ProductState {
+    const country = useCountry();
     const [state, setState] = useState<ProductState>({ status: 'loading' });
 
     useEffect(() => {
         if (!handle) return;
         let alive = true;
         setState({ status: 'loading' });
-        loadDetail(handle)
+        loadDetail(handle, country)
             .then(({ product, currency }) => {
                 if (!alive) return;
                 setState(product ? { status: 'ready', product, currency } : { status: 'missing' });
@@ -276,7 +280,26 @@ export function useProduct(handle: string | undefined): ProductState {
         return () => {
             alive = false;
         };
-    }, [handle]);
+    }, [handle, country]);
 
     return state;
+}
+
+// ── Bag prices for the visitor's country ──
+
+const VARIANT_PRICES_QUERY = `
+query VariantPrices($ids: [ID!]!, $country: CountryCode) @inContext(country: $country) {
+  nodes(ids: $ids) { ... on ProductVariant { id price { amount currencyCode } } }
+}`;
+
+/** Each variant's price and currency in that country, from Shopify */
+export async function variantPrices(ids: string[], country: string) {
+    const out = new Map<string, { price: number; currency: string }>();
+    if (!hasStorefront || !ids.length) return out;
+    const data = await storefront<{ nodes: ({ id: string; price: { amount: string; currencyCode: string } } | null)[] }>(
+        VARIANT_PRICES_QUERY,
+        { ids, country },
+    );
+    for (const n of data.nodes) if (n?.price) out.set(n.id, { price: Number(n.price.amount), currency: n.price.currencyCode });
+    return out;
 }
