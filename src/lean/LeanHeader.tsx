@@ -9,6 +9,7 @@ import { BagDrawer } from './BagDrawer';
 import { bag, useBag } from './bag';
 import { HeartIcon } from './HeartButton';
 import { LikePopup } from './LikePopup';
+import { CountryModal } from './CountryModal';
 import { LOOKBOOK, useSaved } from './saved';
 
 const LEAN_NAV = [
@@ -151,6 +152,7 @@ export function LeanHeader() {
             )}
         </header>
         {LOOKBOOK ? <LikePopup /> : <BagDrawer />}
+        <CountryModal />
         </>
     );
 }

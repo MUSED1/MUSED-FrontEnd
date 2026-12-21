@@ -76,6 +76,50 @@ export function setCountry(code: string) {
 
 export const getCountry = () => country;
 
+/** Whether the visitor has confirmed a country (else it is our guess) */
+export function hasChosenCountry() {
+    try {
+        return !!localStorage.getItem(KEY);
+    } catch {
+        return true; // private mode: don't keep asking
+    }
+}
+
+/** Saves the visitor's answer, even when it is the country we guessed */
+export function chooseCountry(code: string) {
+    setCountry(code);
+    try {
+        localStorage.setItem(KEY, code);
+    } catch {
+        /* private mode */
+    }
+}
+
+/** Currency each country shops in, as Shopify charges it */
+export const currencyOf = (code: string) => (isEU(code) ? { symbol: '€', code: 'EUR' } : { symbol: '$', code: 'USD' });
+
+/** The country's flag, from its two letters */
+export const flagOf = (code: string) =>
+    String.fromCodePoint(...[...code.toUpperCase()].map((c) => 0x1f1e6 + c.charCodeAt(0) - 65));
+
+// "Where are you shopping?" window: opened from the picker, or on the first visit
+let pickerOpen = false;
+const pickerListeners = new Set<() => void>();
+export function openCountryPicker(open = true) {
+    pickerOpen = open;
+    pickerListeners.forEach((l) => l());
+}
+export function useCountryPickerOpen() {
+    return useSyncExternalStore(
+        (cb) => {
+            pickerListeners.add(cb);
+            return () => pickerListeners.delete(cb);
+        },
+        () => pickerOpen,
+        () => pickerOpen,
+    );
+}
+
 const subscribe = (cb: () => void) => {
     listeners.add(cb);
     return () => listeners.delete(cb);
