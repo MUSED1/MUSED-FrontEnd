@@ -7,8 +7,10 @@
 //
 // Results are kept in memory for a minute, so coming Back from a piece shows
 // the same grid straight away (and the scroll position can be put back).
-import { useCallback, useEffect, useRef, useState } from 'react';
-import type { ShopProduct } from './shopData';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { hasStorefront, loadCatalog, priceOf, type ShopProduct } from './shopData';
+import { useCountry } from './market';
+import { piecePrice, useFx, type Fx } from './pricing';
 import { fromShopifyVendor, toShopifyVendor } from './vendorNames';
 
 const API_URL = import.meta.env.VITE_API_URL?.replace('/auth', '') || 'https://mused-backend.onrender.com/api';
@@ -116,7 +118,7 @@ function fromCache(key: string, want: number): State | null {
  * URL, so Back returns to the same length of grid); after that, loadMore()
  * adds one page at a time.
  */
-export function useShopPage({ label, sort, pages }: { label: string | null; sort: ShopSort; pages: number }) {
+function useBackendPage({ label, sort, pages }: { label: string | null; sort: ShopSort; pages: number }) {
     const key = cacheKey(label, sort);
     const want = Math.min(Math.max(1, pages), MAX_RESTORED_PAGES) * PAGE_SIZE;
 
@@ -234,7 +236,7 @@ function loadLabels() {
 }
 
 /** Every label in the shop (not only those on the pages loaded so far). */
-export function useShopLabels() {
+function useBackendLabels() {
     const [labels, setLabels] = useState<ShopLabel[]>(() => labelsCache?.labels ?? []);
     useEffect(() => {
         let live = true;
@@ -249,3 +251,92 @@ export function useShopLabels() {
     }, []);
     return labels;
 }
+// ── From Shopify, for the visitor's country ──────────────────────────────────
+// With the Storefront API, the wardrobe is built from Shopify's own list for
+// the visitor's country: only pieces that can be shipped there, sorted by the
+// price they'll pay (see pricing.ts). Everything is in memory, so pages are
+// just slices of the list.
+
+type Ready = { country: string; products: ShopProduct[]; currency: string; fx: Fx };
+
+function useCountryCatalog() {
+    const country = useCountry();
+    const fx = useFx();
+    const [data, setData] = useState<{ country: string; products: ShopProduct[]; currency: string } | null>(null);
+    const [failed, setFailed] = useState(false);
+    useEffect(() => {
+        let alive = true;
+        setFailed(false);
+        loadCatalog(country)
+            .then((r) => alive && setData({ country, ...r }))
+            .catch(() => alive && setFailed(true));
+        return () => {
+            alive = false;
+        };
+    }, [country]);
+    const ready: Ready | null = data && fx && data.country === country ? { ...data, fx } : null;
+    // Each piece's delivered price; pieces that can't ship there are left out
+    const priced = useMemo(() => {
+        if (!ready) return [];
+        return ready.products.flatMap((p) => {
+            const pr = priceOf(p);
+            if (!pr) return [];
+            const d = piecePrice(p.vendor, pr.min, ready.country, ready.fx, p.handle);
+            return d.available ? [{ p, total: d.total }] : [];
+        });
+    }, [ready]);
+    return { ready, priced, failed };
+}
+
+function useCountryPage({ label, sort, pages }: { label: string | null; sort: ShopSort; pages: number }) {
+    const { ready, priced, failed } = useCountryCatalog();
+    const key = cacheKey(label, sort);
+    const start = Math.min(Math.max(1, pages), MAX_RESTORED_PAGES) * PAGE_SIZE;
+    const [shown, setShown] = useState({ key, n: start });
+    if (shown.key !== key) setShown({ key, n: start });
+
+    const list = useMemo(() => {
+        const want = label?.toLowerCase();
+        const mine = want ? priced.filter((x) => (x.p.vendor ?? '').toLowerCase() === want) : priced;
+        if (sort === 'price-asc') return [...mine].sort((a, b) => a.total - b.total).map((x) => x.p);
+        if (sort === 'price-desc') return [...mine].sort((a, b) => b.total - a.total).map((x) => x.p);
+        return want ? mine.map((x) => x.p) : spreadLabels(mine.map((x) => x.p));
+    }, [priced, label, sort]);
+
+    const n = shown.key === key ? shown.n : start;
+    const items = list.slice(0, n);
+    const vendor = label ? ready?.products.find((p) => (p.vendor ?? '').toLowerCase() === label.toLowerCase())?.vendor ?? label : null;
+    const loadMore = useCallback(() => setShown((s) => ({ key, n: s.n + PAGE_SIZE })), [key]);
+
+    return {
+        status: (failed ? 'error' : ready ? 'ready' : 'loading') as 'loading' | 'ready' | 'error',
+        products: items,
+        total: list.length,
+        currency: ready?.currency ?? 'USD',
+        vendor,
+        hasMore: items.length < list.length,
+        loadingMore: false,
+        moreError: false,
+        pagesLoaded: Math.ceil(items.length / PAGE_SIZE),
+        loadMore,
+    };
+}
+
+function useCountryLabels(): ShopLabel[] {
+    const { priced } = useCountryCatalog();
+    return useMemo(() => {
+        const counts = new Map<string, number>();
+        for (const { p } of priced) if (p.vendor) counts.set(p.vendor, (counts.get(p.vendor) ?? 0) + 1);
+        return [...counts].map(([name, count]) => ({ name, count })).sort((a, b) => a.name.localeCompare(b.name));
+    }, [priced]);
+}
+
+/**
+ * The wardrobe grid. `pages` is how many pages to show on arrival (from the
+ * URL, so Back returns to the same length of grid); after that, loadMore()
+ * adds one page at a time.
+ */
+export const useShopPage = hasStorefront ? useCountryPage : useBackendPage;
+
+/** Every label in the shop (for the visitor's country, with the Storefront API). */
+export const useShopLabels = hasStorefront ? useCountryLabels : useBackendLabels;

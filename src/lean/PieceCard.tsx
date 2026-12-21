@@ -2,13 +2,26 @@
 // One piece in a grid: photo, label, name and price, linking to its page.
 import { Link } from 'react-router-dom';
 import { HeartButton } from './HeartButton';
-import { formatPrice, isSoldOut, priceOf, sized, type ShopProduct } from './shopData';
+import { formatPrice, isSoldOut, priceOf, sized, useCountryPrice, type ShopProduct } from './shopData';
+import { useCountry } from './market';
+import { piecePrice, useFx } from './pricing';
 
 // wardrobeDepth: how many pages back the wardrobe is, so a piece page can
 // return to the previous piece or straight to the wardrobe where you were
 export function PieceCard({ p, currency, wardrobeDepth }: { p: ShopProduct; currency: string; wardrobeDepth?: number }) {
-    const price = priceOf(p);
+    // The visitor's country price (from Shopify), else the card's own dollars
+    const country = useCountry();
+    const local = useCountryPrice(p.handle);
+    const own = priceOf(p);
+    const base = local ?? (own ? { ...own, currency } : null);
+    // Delivered to the visitor's country (shipping, and VAT where we collect it)
+    const fx = useFx();
+    const delivered = base && fx && local ? piecePrice(p.vendor, base.min, country, fx, p.handle) : null;
+    const price = base ? { ...base, min: delivered?.total ?? base.min } : null;
+    const shownCurrency = base?.currency ?? currency;
     const soldOut = isSoldOut(p);
+    // Can't be shipped to the visitor's country: not shown
+    if (delivered && !delivered.available) return null;
     return (
         <li className="relative">
             <Link to={`/wardrobe/${p.handle}`} state={wardrobeDepth ? { wardrobeDepth } : undefined} className="group block">
@@ -32,13 +45,13 @@ export function PieceCard({ p, currency, wardrobeDepth }: { p: ShopProduct; curr
                 {price && (
                     <p className="text-[13px] mt-1 opacity-80">
                         {price.varies ? 'From ' : ''}
-                        {formatPrice(price.min, currency)}
+                        {formatPrice(price.min, shownCurrency)}
                     </p>
                 )}
             </Link>
             {p.image && (
                 <HeartButton
-                    piece={{ handle: p.handle, title: p.title, vendor: p.vendor ?? null, image: p.image.url, price: price ? price.min : null, currency }}
+                    piece={{ handle: p.handle, title: p.title, vendor: p.vendor ?? null, image: p.image.url, price: price ? price.min : null, currency: shownCurrency }}
                     className="absolute right-2 top-2 h-9 w-9 rounded-full bg-[#F9F0DC]/85 backdrop-blur text-plum"
                     size={18}
                 />

@@ -160,30 +160,3 @@ export const isEuImport = (brand: string | null | undefined, country: string) =>
 export const withoutVat = (price: number, country: string) =>
     Math.round((price / (1 + (VAT_RATES[country] ?? 0))) * 100) / 100;
 
-/** The price of one piece, or one brand's parcel, as it will be charged */
-export function finalPrice(brand: string | null | undefined, price: number, country: string) {
-    if (isEuImport(brand, country)) {
-        const net = withoutVat(price, country);
-        if (net > EU_DDU_LIMIT) return { price: net, ddu: true };
-    }
-    return { price, ddu: false };
-}
-
-/** Bag lines priced per brand parcel: over €150 without VAT, else as they are */
-export function parcelPrices<L extends { variantId: string; vendor: string | null; price: number; quantity: number }>(
-    lines: L[],
-    country: string,
-) {
-    const byBrand = new Map<string, L[]>();
-    for (const l of lines) byBrand.set(l.vendor ?? '', [...(byBrand.get(l.vendor ?? '') ?? []), l]);
-    const prices = new Map<string, number>();
-    const dduBrands: string[] = [];
-    for (const [brand, ls] of byBrand) {
-        const total = ls.reduce((n, l) => n + l.price * l.quantity, 0);
-        const ddu = finalPrice(brand, total, country).ddu;
-        if (ddu) dduBrands.push(brand);
-        for (const l of ls) prices.set(l.variantId, ddu ? withoutVat(l.price, country) : l.price);
-    }
-    const subtotal = lines.reduce((n, l) => n + (prices.get(l.variantId) ?? l.price) * l.quantity, 0);
-    return { prices, dduBrands, subtotal };
-}
