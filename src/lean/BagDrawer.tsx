@@ -6,9 +6,19 @@ import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { bag, useBag } from './bag';
 import { formatPrice, sized } from './shopData';
+import { CountryPicker } from './CountryPicker';
+import { DDU_NOTICE, parcelPrices, useCountry } from './market';
 
 export function BagDrawer() {
-    const { lines, open, subtotal, currency, count } = useBag();
+    const { lines, open, currency, count } = useBag();
+    const country = useCountry();
+    // EU parcels over €150 from brands outside the EU are charged without VAT
+    const { prices, dduBrands, subtotal } = parcelPrices(lines, country);
+
+    // Prices follow the visitor's country (euros with VAT in the EU)
+    useEffect(() => {
+        bag.reprice(country);
+    }, [country, lines.length]);
 
     useEffect(() => {
         if (!open) return;
@@ -91,7 +101,7 @@ export function BagDrawer() {
                                                     +
                                                 </button>
                                             </div>
-                                            <p className="text-[14px]">{formatPrice(l.price * l.quantity, l.currency)}</p>
+                                            <p className="text-[14px]">{formatPrice((prices.get(l.variantId) ?? l.price) * l.quantity, l.currency)}</p>
                                         </div>
                                         <button
                                             type="button"
@@ -111,7 +121,13 @@ export function BagDrawer() {
                                 <span className="lean-label text-[10px]">Subtotal</span>
                                 <span className="text-[18px]">{formatPrice(subtotal, currency)}</span>
                             </div>
+                            <CountryPicker className="mt-2" />
                             <p className="text-[12px] mt-1 opacity-60">Shipping and duties are added at checkout.</p>
+                            {dduBrands.length > 0 && (
+                                <p className="text-[12px] mt-1 opacity-60">
+                                    {dduBrands.join(', ')}: {DDU_NOTICE}
+                                </p>
+                            )}
                             <button
                                 type="button"
                                 disabled
