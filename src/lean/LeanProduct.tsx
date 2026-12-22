@@ -12,7 +12,8 @@ import { bag } from './bag';
 import { formatPrice, hasStorefront, sized, useProduct, useShopProducts, type ProductDetail } from './shopData';
 import { HeartButton } from './HeartButton';
 import { CountryPicker } from './CountryPicker';
-import { useCountry } from './market';
+import { DDU_NOTICE, countryName, useCountry } from './market';
+import { POLICY_PATH, RETURN_DAYS, deliveryText, shipsFrom } from './delivery';
 import { piecePrice, priceNote, useFx } from './pricing';
 import { LOOKBOOK, askToLike, useSaved } from './saved';
 import { brandByVendor, labelPath, type Brand } from './brands';
@@ -227,8 +228,34 @@ function Piece({ product: p, currency }: { product: ProductDetail; currency: str
                                 <div className="lean-prose text-[15px] leading-relaxed pb-6 opacity-90" dangerouslySetInnerHTML={{ __html: details }} />
                             </details>
                         )}
+                        <details className={`lean-details border-t border-plum/15 ${details ? '' : 'mt-9'}`}>
+                            <summary className="flex items-center justify-between py-4 cursor-pointer lean-label text-[10px]">
+                                Delivery & returns <span className="lean-details-mark" aria-hidden="true" />
+                            </summary>
+                            <ul className="text-[15px] leading-relaxed pb-6 opacity-90 space-y-2">
+                                {unavailable ? (
+                                    <li>Not shipping to {countryName(country)} yet.</li>
+                                ) : (
+                                    <li>
+                                        {[shipsFrom(p.vendor) ?? 'Shipped by the designer', deliveryText(p.vendor, country)?.toLowerCase()]
+                                            .filter(Boolean)
+                                            .join(' · ')}
+                                        {deliveryText(p.vendor, country) && ` to ${countryName(country)}`}. Tracking by email once it’s on its way.
+                                    </li>
+                                )}
+                                {delivered?.available && delivered.ddu && <li>{DDU_NOTICE}</li>}
+                                <li>
+                                    {RETURN_DAYS} days from delivery to return it, unworn with its tags. Return shipping is paid by you; faulty pieces are on the brand.
+                                </li>
+                                <li>
+                                    <Link to={POLICY_PATH} className="lean-underline">
+                                        Shipping & returns policy
+                                    </Link>
+                                </li>
+                            </ul>
+                        </details>
                         {p.vendor && (
-                            <div className={`${details ? '' : 'mt-9'} border-t border-b border-plum/15 py-4 flex items-center justify-between`}>
+                            <div className="border-t border-b border-plum/15 py-4 flex items-center justify-between">
                                 <span className="lean-label text-[10px]">The label</span>
                                 <Link to={labelPath(p.vendor)} state={{ back: true }} className="group inline-flex items-center gap-2 lean-display text-[16px]">
                                     <span className="lean-underline">Meet {p.vendor}</span> <Arrow />

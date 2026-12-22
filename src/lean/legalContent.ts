@@ -8,7 +8,7 @@
 //
 // A block is a paragraph (string), a bold lead-in ({ lead }) or a list ({ list }).
 // The contact email and the names "Privacy Policy", "Waiting List Terms" and
-// "Terms & Conditions" become links automatically.
+// "Terms & Conditions", "Shipping & Returns" become links automatically.
 
 export const CONTACT_EMAIL = 'info@mused852.com';
 
@@ -82,7 +82,7 @@ const TERMS: LegalPage = {
             id: 'buying',
             title: 'When sales open',
             body: [
-                'Pieces will be sold by the independent brands on MUSED and shipped by them. Prices, shipping, duties, returns and payment will be set out clearly at checkout.',
+                'Pieces will be sold by the independent brands on MUSED and shipped by them. Prices, shipping, duties and payment will be set out clearly at checkout, and delivery and returns are explained in our Shipping & Returns policy.',
                 'We will update these Terms before sales open, and the version shown at checkout will apply to your order.',
             ],
         },
@@ -363,4 +363,119 @@ const WAITLIST: LegalPage = {
     ],
 };
 
-export const LEGAL = { terms: TERMS, privacy: PRIVACY, waitlist: WAITLIST } as const;
+// Shipping & Returns: drafted 22 December 2026 with Eva. Applies once sales
+// open. Delivery times per brand live in delivery.ts; prices in pricing.ts.
+const SHIPPING: LegalPage = {
+    title: 'Shipping & Returns',
+    updated: '22 December 2026',
+    intro:
+        'How your pieces travel from each designer to you, what you pay along the way, and how to send something back. This applies once sales open: today the site is a lookbook.',
+    sections: [
+        {
+            id: 'who-ships',
+            title: 'Who ships your order',
+            body: [
+                'Every piece is shipped directly by the independent brand that made it, from its own studio. If your bag holds pieces from several brands, each brand sends its own parcel.',
+                'We ship to the United States, the United Kingdom and the European Union. If a brand does not ship to your country yet, its pieces are hidden from the wardrobe.',
+            ],
+        },
+        {
+            id: 'delivery-times',
+            title: 'Delivery times',
+            body: [
+                'Brands prepare and dispatch your order within 4 business days, unless the piece page says otherwise (for example, a piece made to order).',
+                'Each piece page shows where it ships from and, where the brand has confirmed it, how many business days it takes to reach you. These are estimates: customs, holidays and carriers can add a few days.',
+                'Once your parcel is on its way, you will receive a tracking number by email.',
+            ],
+        },
+        {
+            id: 'shipping-costs',
+            title: 'Shipping costs',
+            body: [
+                'Shipping is included in the price you see, for the country you have chosen. Each brand charges it once per parcel, so a second piece from the same brand does not pay shipping again: your bag shows the exact total before you pay.',
+            ],
+        },
+        {
+            id: 'duties',
+            title: 'Duties and taxes',
+            body: [
+                { lead: 'European Union' },
+                {
+                    list: [
+                        'From a brand inside the EU: VAT is included in the price, and nothing is due on delivery.',
+                        'From a brand outside the EU, parcels of €150 or less: we collect your country’s VAT and the EU import fee at checkout. Nothing is due on delivery.',
+                        'From a brand outside the EU, parcels over €150: the price is shown without VAT. Import VAT and any duties are paid by you to the carrier on delivery.',
+                    ],
+                },
+                { lead: 'United Kingdom' },
+                {
+                    list: [
+                        'For now, each brand’s parcel must be over £135. Import VAT and any duties are paid by you to the carrier on delivery, unless the piece page says they are included.',
+                    ],
+                },
+                { lead: 'United States' },
+                {
+                    list: [
+                        'Unless the piece page says they are included, any import duties are paid by you to the carrier on delivery.',
+                    ],
+                },
+                'Whenever something may be due on delivery, we say so on the piece page and in your bag before you pay.',
+            ],
+        },
+        {
+            id: 'returns',
+            title: 'Returns',
+            body: [
+                'Changed your mind? You have 14 days from the day your parcel arrives to tell us you would like to return a piece, wherever you live. No reason needed.',
+                {
+                    list: [
+                        'Write to us at info@mused852.com with your order number and the pieces you are returning. We will send you the brand’s return address.',
+                        'Send the pieces back within 14 days of telling us, unworn, unwashed and with their tags and packaging.',
+                        'Return shipping is paid by you. We recommend a tracked service, as the parcel is your responsibility until it reaches the brand.',
+                    ],
+                },
+            ],
+        },
+        {
+            id: 'refunds',
+            title: 'Refunds',
+            body: [
+                'Once the brand has received the piece (or you have sent us proof of postage), we refund you within 14 days, to the card you paid with.',
+                'We refund the price of the piece and the standard shipping you paid for it. If you chose a faster shipping option, the difference is not refunded. VAT we collected at checkout is refunded with the piece.',
+                'If you paid import VAT or duties to the carrier on delivery, we cannot refund those ourselves: the carrier or your customs office can usually return them when the piece is exported back. We will send you the paperwork you need.',
+                'If a returned piece shows signs of wear beyond trying it on, we may reduce the refund to reflect that.',
+            ],
+        },
+        {
+            id: 'final-sale',
+            title: 'Pieces that can’t be returned',
+            body: [
+                'Only where the law allows it, and always shown on the piece page before you buy:',
+                {
+                    list: [
+                        'pieces made to order or made to your measurements;',
+                        'earrings for pierced ears, swimwear and lingerie, once their hygiene seal or packaging has been opened.',
+                    ],
+                },
+            ],
+        },
+        {
+            id: 'faulty',
+            title: 'Faulty or wrong pieces',
+            body: [
+                'If a piece arrives damaged, faulty or is not what you ordered, write to us within 14 days of delivery with a photo. The brand covers the return shipping and you get a full refund or a replacement, as you prefer.',
+                'This does not limit your legal rights for faulty goods, which last longer than 14 days in many countries.',
+            ],
+        },
+        {
+            id: 'delivery-problems',
+            title: 'If your parcel doesn’t arrive',
+            body: [
+                'If tracking has not moved for 10 business days, or your parcel is lost or arrives damaged, write to us and we will sort it out with the brand and the carrier.',
+                'If a parcel comes back because the address was wrong or the delivery was refused, the return shipping and any charges are deducted from your refund.',
+            ],
+        },
+    ],
+};
+
+export const LEGAL = { terms: TERMS, privacy: PRIVACY, waitlist: WAITLIST, shipping: SHIPPING } as const;

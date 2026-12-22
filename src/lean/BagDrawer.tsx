@@ -8,6 +8,7 @@ import { bag, useBag } from './bag';
 import { formatPrice, sized } from './shopData';
 import { CountryPicker } from './CountryPicker';
 import { DDU_NOTICE, countryName, useCountry } from './market';
+import { POLICY_PATH, RETURNS_SHORT, deliveryText } from './delivery';
 import { UK_MINIMUM_GBP, parcel, useFx, type Parcel } from './pricing';
 
 export function BagDrawer() {
@@ -94,6 +95,7 @@ export function BagDrawer() {
                                         {l.vendor && <p className="lean-label text-[9px] opacity-60">{l.vendor}</p>}
                                         <p className="lean-display text-[17px] leading-snug mt-0.5 line-clamp-2">{l.title}</p>
                                         {l.variantTitle && <p className="text-[13px] opacity-70 mt-0.5">{l.variantTitle}</p>}
+                                        {deliveryText(l.vendor, country) && <p className="text-[12px] opacity-60 mt-0.5">{deliveryText(l.vendor, country)}</p>}
                                         <div className="mt-auto pt-3 flex items-center justify-between">
                                             <div className="flex items-center border border-plum/25">
                                                 <button
@@ -151,6 +153,12 @@ export function BagDrawer() {
                             <CountryPicker className="mt-2" />
                             <p className="text-[12px] mt-1 opacity-60">
                                 {ok.some((p) => p.vatIncluded) ? 'Shipping and VAT included.' : 'Shipping included.'} Each label ships its own parcel.
+                            </p>
+                            <p className="text-[12px] mt-1 opacity-60">
+                                {RETURNS_SHORT}{' '}
+                                <Link to={POLICY_PATH} onClick={() => bag.close()} className="underline underline-offset-2" tabIndex={open ? 0 : -1}>
+                                    Policy
+                                </Link>
                             </p>
                             {blocked.map(({ brand, p }) => (
                                 <p key={brand} className="text-[12px] mt-1 text-plum">

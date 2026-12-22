@@ -179,6 +179,7 @@ export function App() {
                         {/* Legal Pages */}
                         <Route path="/terms" element={<LeanLegal page="terms" />} />
                         <Route path="/privacy" element={<LeanLegal page="privacy" />} />
+                        <Route path="/shipping-returns" element={<LeanLegal page="shipping" />} />
                         <Route path="/cookies" element={<LeanLegal page="privacy" />} />
                         <Route path="/waitlist-terms" element={<LeanLegal page="waitlist" />} />
                         <Route path="/collections-m" element={<CollectionsM />} />
