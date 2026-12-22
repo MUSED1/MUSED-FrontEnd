@@ -13,8 +13,8 @@
 //   EU, brand outside the EU, over €150: DDU. Price without VAT + shipping.
 //   EU, brand inside the EU: no customs. Price with VAT (none if the brand is
 //     VAT-exempt) + shipping.
-//   UK: pieces under £140 are hidden until MUSED's UK VAT number is live
-//     (orders of £135 or less can't be sold; £140 allows for currency swings).
+//   UK: parcels of £135 or less are hidden until MUSED's UK VAT number is
+//     live (the legal limit; UK prices are in pounds, so no margin needed).
 //     Over that: DDU, price + shipping.
 //   US: DDU (product + shipping) unless the brand ships from the US.
 //   Unknown DDP/DDU: treated as DDU until the brand confirms.
@@ -88,7 +88,9 @@ export const BRAND_RULES: Record<string, BrandRule> = {
     // RIIDE: no shipping rates yet, so not shown anywhere
 };
 
-export const UK_MINIMUM_GBP = 140;
+export const UK_MINIMUM_GBP = 135;
+/** Why a UK piece is hidden: the brand ships there, but the parcel is under the minimum */
+export const UK_MINIMUM_NOTE = `UK orders must be over £${UK_MINIMUM_GBP} per label for now`;
 const EU_IMPORT_FEE = { perProduct: 3, perParcel: 2 }; // euros, plus VAT
 
 /** Exchange rates as Shopify uses them: local currency per US dollar (without VAT), and euros per dollar */
@@ -171,7 +173,7 @@ export function parcel(
             importFee = toLocal(EU_IMPORT_FEE.perProduct * products + EU_IMPORT_FEE.perParcel, 'EUR') * (1 + vat);
         }
     } else if (country === 'GB') {
-        if (netGoods < UK_MINIMUM_GBP) return { ...none, reason: 'uk_minimum' };
+        if (netGoods <= UK_MINIMUM_GBP) return { ...none, reason: 'uk_minimum' };
         ddu = !rate.ddp;
     } else {
         // US
@@ -190,7 +192,7 @@ export const piecePrice = (brand: string | null | undefined, price: number, coun
 
 /** A short line under the price saying what it includes */
 export function priceNote(p: Parcel, country: string) {
-    if (!p.available) return p.reason === 'uk_minimum' ? 'Not available in the UK yet' : 'Not available in your country yet';
+    if (!p.available) return p.reason === 'uk_minimum' ? UK_MINIMUM_NOTE : 'Not available in your country yet';
     if (p.ddu) return 'Includes shipping · import VAT and duties paid on delivery';
     if (isEU(country)) return p.vatIncluded ? 'Includes shipping and VAT' : 'Includes shipping · no VAT';
     return 'Includes shipping';
