@@ -14,7 +14,7 @@ import { HeartButton } from './HeartButton';
 import { CountryPicker } from './CountryPicker';
 import { DDU_NOTICE, countryName, useCountry } from './market';
 import { POLICY_PATH, RETURN_DAYS, deliveryText, shipsFrom } from './delivery';
-import { piecePrice, priceNote, useFx } from './pricing';
+import { UK_MINIMUM_NOTE, piecePrice, priceNote, useFx } from './pricing';
 import { LOOKBOOK, askToLike, useSaved } from './saved';
 import { brandByVendor, labelPath, type Brand } from './brands';
 import './lean.css';
@@ -118,7 +118,9 @@ function Piece({ product: p, currency }: { product: ProductDetail; currency: str
     const liked = isLiked(p.handle);
 
     const buttonText = unavailable
-        ? 'Not available in your country yet'
+        ? delivered?.reason === 'uk_minimum'
+            ? 'Not available in the UK yet'
+            : 'Not available in your country yet'
         : !variant
         ? 'Choose an option'
         : !canBuy
@@ -234,7 +236,11 @@ function Piece({ product: p, currency }: { product: ProductDetail; currency: str
                             </summary>
                             <ul className="text-[15px] leading-relaxed pb-6 opacity-90 space-y-2">
                                 {unavailable ? (
-                                    <li>Not shipping to {countryName(country)} yet.</li>
+                                    <li>
+                                        {delivered?.reason === 'uk_minimum'
+                                            ? `${shipsFrom(p.vendor) ?? 'Shipped by the designer'}. ${UK_MINIMUM_NOTE}.`
+                                            : `Not shipping to ${countryName(country)} yet.`}
+                                    </li>
                                 ) : (
                                     <li>
                                         {[shipsFrom(p.vendor) ?? 'Shipped by the designer', deliveryText(p.vendor, country)?.toLowerCase()]
