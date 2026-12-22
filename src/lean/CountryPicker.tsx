@@ -1,7 +1,7 @@
 // lean/CountryPicker.tsx
-// "Shipping to: France": the country every price on the site is shown for.
-// Changing it re-prices the page and the bag (see market.ts).
-import { COUNTRIES, setCountry, useCountry } from './market';
+// "Shipping to 🇫🇷 France · €": the country every price on the site is shown
+// for. Opens "Where are you shopping?" (CountryModal) to change it.
+import { countryName, currencyOf, flagOf, openCountryPicker, useCountry } from './market';
 import { hasStorefront } from './shopData';
 
 export function CountryPicker({ className = '' }: { className?: string }) {
@@ -10,20 +10,17 @@ export function CountryPicker({ className = '' }: { className?: string }) {
     // price is the base USD one, so there is nothing to choose
     if (!hasStorefront) return null;
     return (
-        <label className={`inline-flex items-center gap-2 text-[12px] ${className}`}>
+        <button
+            type="button"
+            onClick={() => openCountryPicker(true)}
+            className={`inline-flex items-center gap-2 text-[12px] ${className}`}
+            aria-label={`Shipping to ${countryName(country)}. Change country`}
+        >
             <span className="opacity-60">Shipping to</span>
-            <select
-                value={country}
-                onChange={(e) => setCountry(e.target.value)}
-                className="bg-transparent underline underline-offset-4 decoration-plum/30 hover:decoration-plum cursor-pointer focus:outline-none"
-                aria-label="Shipping country"
-            >
-                {COUNTRIES.map((c) => (
-                    <option key={c.code} value={c.code}>
-                        {c.name}
-                    </option>
-                ))}
-            </select>
-        </label>
+            <span className="underline underline-offset-4 decoration-plum/30 hover:decoration-plum">
+                <span aria-hidden="true">{flagOf(country)} </span>
+                {countryName(country)} · {currencyOf(country).symbol}
+            </span>
+        </button>
     );
 }

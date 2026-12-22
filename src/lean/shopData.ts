@@ -111,7 +111,7 @@ function loadFromBackend() {
 // Fetched once per visit and country, and shared by every page that needs it
 const caches = new Map<string, Promise<{ products: ShopProduct[]; currency: string }>>();
 
-function load(country = getCountry()) {
+export function loadCatalog(country = getCountry()) {
     let cache = caches.get(country);
     if (!cache) {
         cache = (hasStorefront ? loadFromStorefront(country) : loadFromBackend()).catch((err) => {
@@ -129,7 +129,7 @@ export function useShopProducts(): ShopState {
 
     useEffect(() => {
         let alive = true;
-        load(country)
+        loadCatalog(country)
             .then(({ products, currency }) => alive && setState({ status: 'ready', products, currency }))
             .catch(() => alive && setState((s) => ({ ...s, status: 'error' })));
         return () => {
@@ -240,7 +240,7 @@ async function loadDetail(handle: string, country: string): Promise<{ product: P
     }
 
     // Backend feed: one image, no description, variants named by title
-    const { products, currency } = await load(country);
+    const { products, currency } = await loadCatalog(country);
     const p = products.find((x) => x.handle === handle);
     if (!p) return { product: null, currency };
     let options = [{ name: 'Option', values: p.variants.map((v) => v.title) }];
@@ -302,4 +302,40 @@ export async function variantPrices(ids: string[], country: string) {
     );
     for (const n of data.nodes) if (n?.price) out.set(n.id, { price: Number(n.price.amount), currency: n.price.currencyCode });
     return out;
+}
+
+// ── Any card's price in the visitor's country ──
+// The wardrobe grid and saved pieces come from the backend or were saved
+// earlier, in dollars. Cards look their piece up here instead: every product's
+// price for the visitor's country, from the same Storefront list (cached).
+
+type CountryPrice = { min: number; varies: boolean; currency: string };
+const countryPriceMaps = new Map<string, Map<string, CountryPrice>>();
+
+export function useCountryPrice(handle: string): CountryPrice | null {
+    const country = useCountry();
+    const [map, setMap] = useState(() => countryPriceMaps.get(country) ?? null);
+    useEffect(() => {
+        if (!hasStorefront) return;
+        const cached = countryPriceMaps.get(country);
+        if (cached) return setMap(cached);
+        let alive = true;
+        loadCatalog(country)
+            .then(({ products, currency }) => {
+                const m = new Map<string, CountryPrice>();
+                for (const p of products) {
+                    const pr = priceOf(p);
+                    if (pr) m.set(p.handle, { ...pr, currency });
+                }
+                countryPriceMaps.set(country, m);
+                if (alive) setMap(m);
+            })
+            .catch(() => {
+                /* keep the card's own price */
+            });
+        return () => {
+            alive = false;
+        };
+    }, [country]);
+    return map?.get(handle) ?? null;
 }

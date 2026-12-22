@@ -1,7 +1,7 @@
 // lean/market.ts
 // Where the visitor is shopping from, so every price on the site is the one
 // Shopify will charge them: the EU sees its euro prices (VAT included), the UK
-// and the US see dollars. We sell to the US, the UK and the EU only.
+// sees pounds (no VAT: MUSED isn't UK-registered yet) and the US dollars. We sell to the US, the UK and the EU only.
 // Guessed from the browser's time zone on the first visit, then kept in
 // localStorage once the visitor picks a country. Shared through useCountry().
 import { useSyncExternalStore } from 'react';
@@ -76,6 +76,51 @@ export function setCountry(code: string) {
 
 export const getCountry = () => country;
 
+/** Whether the visitor has confirmed a country (else it is our guess) */
+export function hasChosenCountry() {
+    try {
+        return !!localStorage.getItem(KEY);
+    } catch {
+        return true; // private mode: don't keep asking
+    }
+}
+
+/** Saves the visitor's answer, even when it is the country we guessed */
+export function chooseCountry(code: string) {
+    setCountry(code);
+    try {
+        localStorage.setItem(KEY, code);
+    } catch {
+        /* private mode */
+    }
+}
+
+/** Currency each country shops in, as Shopify charges it */
+export const currencyOf = (code: string) =>
+    isEU(code) ? { symbol: '€', code: 'EUR' } : code === 'GB' ? { symbol: '£', code: 'GBP' } : { symbol: '$', code: 'USD' };
+
+/** The country's flag, from its two letters */
+export const flagOf = (code: string) =>
+    String.fromCodePoint(...[...code.toUpperCase()].map((c) => 0x1f1e6 + c.charCodeAt(0) - 65));
+
+// "Where are you shopping?" window: opened from the picker, or on the first visit
+let pickerOpen = false;
+const pickerListeners = new Set<() => void>();
+export function openCountryPicker(open = true) {
+    pickerOpen = open;
+    pickerListeners.forEach((l) => l());
+}
+export function useCountryPickerOpen() {
+    return useSyncExternalStore(
+        (cb) => {
+            pickerListeners.add(cb);
+            return () => pickerListeners.delete(cb);
+        },
+        () => pickerOpen,
+        () => pickerOpen,
+    );
+}
+
 const subscribe = (cb: () => void) => {
     listeners.add(cb);
     return () => listeners.delete(cb);
@@ -115,30 +160,3 @@ export const isEuImport = (brand: string | null | undefined, country: string) =>
 export const withoutVat = (price: number, country: string) =>
     Math.round((price / (1 + (VAT_RATES[country] ?? 0))) * 100) / 100;
 
-/** The price of one piece, or one brand's parcel, as it will be charged */
-export function finalPrice(brand: string | null | undefined, price: number, country: string) {
-    if (isEuImport(brand, country)) {
-        const net = withoutVat(price, country);
-        if (net > EU_DDU_LIMIT) return { price: net, ddu: true };
-    }
-    return { price, ddu: false };
-}
-
-/** Bag lines priced per brand parcel: over €150 without VAT, else as they are */
-export function parcelPrices<L extends { variantId: string; vendor: string | null; price: number; quantity: number }>(
-    lines: L[],
-    country: string,
-) {
-    const byBrand = new Map<string, L[]>();
-    for (const l of lines) byBrand.set(l.vendor ?? '', [...(byBrand.get(l.vendor ?? '') ?? []), l]);
-    const prices = new Map<string, number>();
-    const dduBrands: string[] = [];
-    for (const [brand, ls] of byBrand) {
-        const total = ls.reduce((n, l) => n + l.price * l.quantity, 0);
-        const ddu = finalPrice(brand, total, country).ddu;
-        if (ddu) dduBrands.push(brand);
-        for (const l of ls) prices.set(l.variantId, ddu ? withoutVat(l.price, country) : l.price);
-    }
-    const subtotal = lines.reduce((n, l) => n + (prices.get(l.variantId) ?? l.price) * l.quantity, 0);
-    return { prices, dduBrands, subtotal };
-}
