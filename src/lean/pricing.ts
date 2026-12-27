@@ -14,8 +14,8 @@
 //     (Regulations (EU) 2026/382 and 2026/2152): we count each different
 //     product as one, whatever the quantity.
 //   EU, brand outside the EU, over €150: DDU. Price without VAT + shipping.
-//   EU, brand inside the EU: no customs. Price with VAT (none if the brand is
-//     VAT-exempt) + shipping.
+//   EU, brand inside the EU: no customs. Price with VAT at the brand's own
+//     country's rate (none if the brand is VAT-exempt) + shipping.
 //   UK: parcels of £135 or less are hidden until MUSED's UK VAT number is
 //     live (the legal limit; UK prices are in pounds, so no margin needed).
 //     Over that: DDU, price + shipping.
@@ -42,6 +42,8 @@ interface BrandRule {
     from: 'EU' | 'US' | 'other';
     /** EU brand that charges no VAT (e.g. Italian forfettario) */
     vatExempt?: boolean;
+    /** EU brand: the country whose VAT it charges to EU customers, as at checkout */
+    homeVat?: string;
     US?: Rate;
     GB?: Rate;
     /** EU rates: by country code, '*' for every other EU country. Missing = doesn't ship there */
@@ -80,12 +82,14 @@ export const BRAND_RULES: Record<string, BrandRule> = {
     },
     'Belted Collective': {
         from: 'EU', // Germany. Other EU countries off for now; UK rate to confirm
+        homeVat: 'DE',
         US: { amount: 48.9, currency: 'EUR' },
         GB: { amount: 40.47, currency: 'EUR' },
         EU: { DE: { amount: 6.95, currency: 'EUR', freeFrom: 150 }, NL: { amount: 12.95, currency: 'EUR' } },
     },
     'Seamone Paris': {
         from: 'EU', // France. No UK or US
+        homeVat: 'FR',
         EU: { FR: { amount: 7.99, currency: 'EUR', freeFrom: 150 }, '*': { amount: 10, currency: 'EUR' } },
     },
     // RIIDE: no shipping rates yet, so not shown anywhere
@@ -150,7 +154,10 @@ export function parcel(
     // Shipping in local money, free over the brand's threshold
     const toLocal = (amount: number, cur: 'USD' | 'EUR') => (cur === 'USD' ? amount * fx.local : (amount / fx.eurPerUsd) * fx.local);
     const goodsInRateCurrency = rate.currency === 'USD' ? netGoods / fx.local : (netGoods / fx.local) * fx.eurPerUsd;
-    const free = rate.freeFrom != null && goodsInRateCurrency >= rate.freeFrom;
+    // Shopify rounds converted prices (a $550 coat is £437, worth $547), so outside
+    // the US a piece within 1% of the threshold still counts as reaching it
+    const reached = country === 'US' ? goodsInRateCurrency : goodsInRateCurrency * 1.01;
+    const free = rate.freeFrom != null && reached >= rate.freeFrom;
     const ship = free ? 0 : toLocal(rate.amount, rate.currency);
 
     let linePrices = lines.map((l) => l.price);
@@ -163,7 +170,11 @@ export function parcel(
         if (rule.from === 'EU') {
             // No customs. VAT as the brand charges it (shipping as quoted)
             if (rule.vatExempt) linePrices = lines.map((l) => round(net(l.price)));
-            else vatIncluded = true;
+            else {
+                const home = VAT_RATES[rule.homeVat ?? country] ?? vat;
+                linePrices = lines.map((l) => (home === vat ? l.price : round(net(l.price) * (1 + home))));
+                vatIncluded = true;
+            }
         } else if (netGoods > EU_DDU_LIMIT) {
             // Over €150: DDU, nothing collected by us
             linePrices = lines.map((l) => round(net(l.price)));
@@ -228,7 +239,11 @@ async function ratio(country: string): Promise<number> {
 export function loadFx(country: string): Promise<Fx> {
     let hit = fxCache.get(country);
     if (!hit) {
-        hit = Promise.all([ratio(country), ratio('FR')]).then(([local, eurPerUsd]) => ({ local, eurPerUsd }));
+        hit = Promise.all([ratio(country), ratio('FR')]).then(([local, eurPerUsd]) =>
+            // One euro rate for every EU country: each country's own estimate is a
+            // few cents off, because Shopify rounds its prices
+            ({ local: isEU(country) ? eurPerUsd : local, eurPerUsd }),
+        );
         hit.catch(() => fxCache.delete(country));
         fxCache.set(country, hit);
     }
