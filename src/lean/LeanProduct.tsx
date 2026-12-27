@@ -219,7 +219,7 @@ function Piece({ product: p, currency }: { product: ProductDetail; currency: str
                         <p className="text-[13px] mt-3 opacity-70">
                             {LOOKBOOK
                                 ? 'We’re not selling just yet. Add it to your pieces and we’ll email you first when it’s yours to buy.'
-                                : 'Shipped by the designer.'}
+                                : `Sold and shipped by ${p.vendor || 'the designer'}. MUSED is its agent.`}
                         </p>
 
                         {details && (

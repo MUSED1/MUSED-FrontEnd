@@ -3,6 +3,8 @@
 // Terms and Privacy: drafted in December 2026 for the site as it is now
 // (a lookbook with liked pieces, the waiting list, events, brands).
 // Updated 8 December 2026: pre-reserving was folded into liking.
+// Updated 27 December 2026: brands sell and MUSED is their agent; orders and
+// analytics cookies added to the privacy policy.
 // They are a plain-English draft, to be checked by the founders and ideally
 // a lawyer. Waiting List Terms: the October 2026 notice, unchanged.
 //
@@ -27,7 +29,7 @@ export interface LegalPage {
 
 const TERMS: LegalPage = {
     title: 'Terms & Conditions',
-    updated: '8 December 2026',
+    updated: '27 December 2026',
     intro:
         'The ground rules for using mused852.com and coming to our evenings, written as plainly as we could. By using the site, you agree to them.',
     sections: [
@@ -82,7 +84,17 @@ const TERMS: LegalPage = {
             id: 'buying',
             title: 'When sales open',
             body: [
-                'Pieces will be sold by the independent brands on MUSED and shipped by them. Prices, shipping, duties and payment will be set out clearly at checkout, and delivery and returns are explained in our Shipping & Returns policy.',
+                'Pieces will be sold by the independent brands on MUSED and shipped by them. MUSED is each brand’s agent, not the seller:',
+                {
+                    list: [
+                        'When you buy a piece, your contract of sale is with the brand. We will show you who the brand is before you pay and in your order confirmation.',
+                        'We present the pieces, take your order and collect your payment on the brand’s behalf. Paying us counts as paying the brand.',
+                        'If you buy from several brands at once, you have a separate contract with each of them.',
+                        'We look after customer service, returns and refunds for every brand, so you only ever need to write to us at info@mused852.com.',
+                        'The brand is responsible to you for the piece and its delivery. We are responsible for our own service and for anything the law requires of us directly.',
+                    ],
+                },
+                'Prices, shipping, duties and payment will be set out clearly at checkout, and delivery and returns are explained in our Shipping & Returns policy.',
                 'We will update these Terms before sales open, and the version shown at checkout will apply to your order.',
             ],
         },
@@ -160,6 +172,7 @@ const TERMS: LegalPage = {
             body: [
                 'Please talk to us first at info@mused852.com: we will always try to sort things out kindly and quickly.',
                 'These Terms are governed by the laws of Hong Kong, and the courts of Hong Kong have jurisdiction over any dispute.',
+                'If you are a consumer, this does not take away any protection, or any right to go to your local courts, that the law of the country where you live gives you.',
             ],
         },
     ],
@@ -167,7 +180,7 @@ const TERMS: LegalPage = {
 
 const PRIVACY: LegalPage = {
     title: 'Privacy Policy',
-    updated: '8 December 2026',
+    updated: '27 December 2026',
     intro:
         'What we collect when you use mused852.com, why, and what you can ask of us. We keep it to what we need, and we never sell your information.',
     sections: [
@@ -189,6 +202,7 @@ const PRIVACY: LegalPage = {
                         'Liked pieces: when you first like a piece, or leave your details under “Keep your pieces”, your first name, surname, email address and the pieces you have liked so far.',
                         'Messages and brand enquiries: your name, email address, brand name and what you write to us.',
                         'Events: the details you give us to attend, and photos and videos taken on the night.',
+                        'Orders, once sales open: your name, contact details, delivery address, what you bought, and any return or complaint. Card details go straight to our payment provider; we do not see or keep them.',
                     ],
                 },
             ],
@@ -198,7 +212,8 @@ const PRIVACY: LegalPage = {
             title: 'What stays on your device',
             body: [
                 'Some things are kept only in your own browser: the pieces you like, and your name and email so you never have to type them twice. Pieces you like after you have given us your details stay on your device and are not sent to us.',
-                'You can remove them at any time by clearing your browser data. We do not use advertising or tracking cookies.',
+                'You can remove them at any time by clearing your browser data.',
+                'If you accept analytics cookies, we use Google Analytics to see how people find and use the site. Nothing from Google is loaded unless you accept, and you can change your mind at any time under “Cookie settings” at the bottom of the page. We do not use advertising cookies.',
             ],
         },
         {
@@ -209,6 +224,7 @@ const PRIVACY: LegalPage = {
                     list: [
                         'To tell you when a piece you liked can be bought.',
                         'To reply to your messages and brand enquiries.',
+                        'To take your order and payment for the brand, and to handle delivery, returns and refunds, once sales open.',
                         'To organise our events and invite you to them.',
                         'To send you news about launches, brands, events and collections, only if you agreed to receive it.',
                         'To understand which pieces and brands people love, so we can curate better.',
@@ -224,19 +240,19 @@ const PRIVACY: LegalPage = {
                 'We never sell your personal information. We share it only with:',
                 {
                     list: [
-                        'service providers that help us run MUSED, such as website hosting, our servers, image hosting, our online store and email delivery, who may only use it to provide their service to us;',
-                        'a brand, only when you agree or when you buy from it;',
+                        'service providers that help us run MUSED, such as website hosting, our servers, image hosting, our online store, payments, email delivery and, if you accept it, analytics, who may only use it to provide their service to us;',
+                        'a brand, only when you agree or when you buy from it. The brand is the seller, so we give it your name, delivery address, contact details and order, and any return or complaint. It uses them to send your order, handle returns and meet its legal obligations;',
                         'authorities, when the law requires it.',
                     ],
                 },
-                'Our service providers may store information in the United States or other countries. Where required, we put appropriate safeguards in place for these transfers.',
+                'Our service providers and the brands may be in the United States or other countries outside yours. Where required, we put appropriate safeguards in place for these transfers.',
             ],
         },
         {
             id: 'keep',
             title: 'How long we keep it',
             body: [
-                'We keep your information only for as long as we need it for the reasons above: for example, while you are on the waiting list or until a piece you liked has been offered to you. After that, we delete or anonymise it, unless the law requires us to keep it longer.',
+                'We keep your information only for as long as we need it for the reasons above: for example, while you are on the waiting list or until a piece you liked has been offered to you. We keep order records for as long as tax, customs and consumer law require. After that, we delete or anonymise it, unless the law requires us to keep it longer.',
             ],
         },
         {
