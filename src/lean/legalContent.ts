@@ -367,7 +367,7 @@ const WAITLIST: LegalPage = {
 // open. Delivery times per brand live in delivery.ts; prices in pricing.ts.
 const SHIPPING: LegalPage = {
     title: 'Shipping & Returns',
-    updated: '22 December 2026',
+    updated: '27 December 2026',
     intro:
         'How your pieces travel from each designer to you, what you pay along the way, and how to send something back. This applies once sales open: today the site is a lookbook.',
     sections: [
@@ -383,7 +383,7 @@ const SHIPPING: LegalPage = {
             id: 'delivery-times',
             title: 'Delivery times',
             body: [
-                'Brands prepare and dispatch your order within 4 business days, unless the piece page says otherwise (for example, a piece made to order).',
+                'Brands prepare and dispatch your order within 5 business days, unless the piece page says otherwise (for example, a piece made to order).',
                 'Each piece page shows where it ships from and, where the brand has confirmed it, how many business days it takes to reach you. These are estimates: customs, holidays and carriers can add a few days.',
                 'Once your parcel is on its way, you will receive a tracking number by email.',
             ],
@@ -403,8 +403,8 @@ const SHIPPING: LegalPage = {
                 {
                     list: [
                         'From a brand inside the EU: VAT is included in the price, and nothing is due on delivery.',
-                        'From a brand outside the EU, parcels of €150 or less: we collect your country’s VAT and the EU import fee at checkout. Nothing is due on delivery.',
-                        'From a brand outside the EU, parcels over €150: the price is shown without VAT. Import VAT and any duties are paid by you to the carrier on delivery.',
+                        'From a brand outside the EU, parcels of €150 or less: we collect your country’s VAT and the EU import fee at checkout. Nothing is due on delivery. See Refunds for what happens to the fee if you return a piece.',
+                        'From a brand outside the EU, parcels over €150: the price is shown without VAT. Unless the piece page says they are included, import VAT, duties and import fees are paid by you to the carrier on delivery.',
                     ],
                 },
                 { lead: 'United Kingdom' },
@@ -426,11 +426,11 @@ const SHIPPING: LegalPage = {
             id: 'returns',
             title: 'Returns',
             body: [
-                'Changed your mind? You have 14 days from the day your parcel arrives to tell us you would like to return a piece, wherever you live. No reason needed.',
+                'Changed your mind? You have 14 days from the day your parcel arrives to tell us you would like to return a piece, wherever you live. If your order comes in several parcels, the 14 days start when the last one arrives. No reason needed.',
                 {
                     list: [
                         'Write to us at info@mused852.com with your order number and the pieces you are returning. We will send you the brand’s return address.',
-                        'Send the pieces back within 14 days of telling us, unworn, unwashed and with their tags and packaging.',
+                        'Send the pieces back within 14 days of telling us. Please return them unworn, unwashed and with their tags and packaging. Missing tags or packaging do not stop you returning a piece.',
                         'Return shipping is paid by you. We recommend a tracked service, as the parcel is your responsibility until it reaches the brand.',
                     ],
                 },
@@ -440,10 +440,11 @@ const SHIPPING: LegalPage = {
             id: 'refunds',
             title: 'Refunds',
             body: [
-                'Once the brand has received the piece (or you have sent us proof of postage), we refund you within 14 days, to the card you paid with.',
+                'We refund you within 14 days of you telling us you are returning a piece, to the card you paid with. We may wait until the brand has received the piece or you have sent us proof of postage, whichever comes first.',
                 'We refund the price of the piece and the standard shipping you paid for it. If you chose a faster shipping option, the difference is not refunded. VAT we collected at checkout is refunded with the piece.',
-                'If you paid import VAT or duties to the carrier on delivery, we cannot refund those ourselves: the carrier or your customs office can usually return them when the piece is exported back. We will send you the paperwork you need.',
-                'If a returned piece shows signs of wear beyond trying it on, we may reduce the refund to reflect that.',
+                'If we collected an EU import fee at checkout, we refund it with the piece wherever the law gives you that right. Otherwise, you bear the fee and it is not refunded.',
+                'If you paid import VAT, duties or import fees to the carrier on delivery, we cannot refund those ourselves: the carrier or your customs office can usually return them when the piece is exported back. We will send you the paperwork you need.',
+                'If a returned piece shows signs of wear or handling beyond what is needed to try it on, as you would in a shop, we may reduce the refund to reflect that, as the law allows.',
             ],
         },
         {
@@ -453,10 +454,11 @@ const SHIPPING: LegalPage = {
                 'Only where the law allows it, and always shown on the piece page before you buy:',
                 {
                     list: [
-                        'pieces made to order or made to your measurements;',
-                        'earrings for pierced ears, swimwear and lingerie, once their hygiene seal or packaging has been opened.',
+                        'pieces made to your measurements or specifications, or clearly personalised for you;',
+                        'earrings for pierced ears, swimwear and lingerie delivered with a hygiene seal, once you have opened it.',
                     ],
                 },
+                'A standard piece that is only made once you order it can still be returned. Faulty or wrong pieces are always covered, including these.',
             ],
         },
         {
@@ -472,7 +474,7 @@ const SHIPPING: LegalPage = {
             title: 'If your parcel doesn’t arrive',
             body: [
                 'If tracking has not moved for 10 business days, or your parcel is lost or arrives damaged, write to us and we will sort it out with the brand and the carrier.',
-                'If a parcel comes back because the address was wrong or the delivery was refused, the return shipping and any charges are deducted from your refund.',
+                'If a parcel comes back because the address was wrong or the delivery was refused, the return shipping and any charges are deducted from your refund, as far as the law allows.',
             ],
         },
     ],

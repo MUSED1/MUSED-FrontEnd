@@ -251,7 +251,7 @@ function Piece({ product: p, currency }: { product: ProductDetail; currency: str
                                 )}
                                 {delivered?.available && delivered.ddu && <li>{DDU_NOTICE}</li>}
                                 <li>
-                                    {RETURN_DAYS} days from delivery to return it, unworn with its tags. Return shipping is paid by you; faulty pieces are on the brand.
+                                    {RETURN_DAYS} days from delivery to return it, unworn. Return shipping is paid by you; faulty pieces are on the brand.
                                 </li>
                                 <li>
                                     <Link to={POLICY_PATH} className="lean-underline">

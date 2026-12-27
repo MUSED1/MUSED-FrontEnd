@@ -6,13 +6,15 @@
 // Rules (decided with Eva, 22 Dec):
 //   Delivery: a range on the piece page and per parcel in the bag, in
 //     business days = the brand's dispatch time + the carrier's transit time.
-//     Brands are asked to dispatch within 4 business days. A brand with no
+//     Brands are asked to dispatch within 5 business days. A brand with no
 //     confirmed times shows only where it ships from.
 //   Returns, every market: 14 days from delivery to tell us, then 14 days to
-//     send the piece back, unworn with its tags. The customer pays return
+//     send the piece back, unworn (missing tags do not block a return). The customer pays return
 //     shipping; we refund the piece and the original standard shipping.
 //     Faulty or wrong pieces: the brand pays. Final sale only where the law
-//     allows it: made-to-order pieces, and hygiene items once unsealed.
+//     allows it: made-to-measure or personalised pieces, and hygiene items
+//     once unsealed. Standard made-to-order pieces can be returned.
+//   Updated 27 Dec to match the Brand Partner Agreement (clauses 6.2 and 8).
 
 /** Business days, [fewest, most] */
 type Days = [number, number];
