@@ -3,6 +3,7 @@
 // refresh, shared by every page through useBag(). It also tracks whether the
 // bag drawer is open, so "Add to bag" can open it.
 import { useSyncExternalStore } from 'react';
+import { variantPrices } from './shopData';
 
 export interface BagLine {
     variantId: string;
@@ -79,6 +80,22 @@ export const bag = {
     },
     close() {
         set({ open: false });
+    },
+    /** Swap every line's price for the one Shopify charges in that country */
+    async reprice(country: string) {
+        const ids = state.lines.map((l) => l.variantId);
+        if (!ids.length) return;
+        try {
+            const prices = await variantPrices(ids, country);
+            if (!prices.size) return;
+            const lines = state.lines.map((l) => {
+                const p = prices.get(l.variantId);
+                return p && (p.price !== l.price || p.currency !== l.currency) ? { ...l, ...p } : l;
+            });
+            if (lines.some((l, i) => l !== state.lines[i])) set({ lines });
+        } catch {
+            /* keep the prices we have; checkout shows the final ones */
+        }
     },
 };
 

@@ -9,6 +9,7 @@
 
 const SHOPIFY_TO_MUSED: Record<string, string> = {
     'Sofia Turygina': 'KIMOONCHO',
+    Kimooncho: 'KIMOONCHO',
     'riide studio': 'RIIDE',
     Seamone: 'Seamone Paris',
 };

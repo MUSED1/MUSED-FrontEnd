@@ -9,6 +9,9 @@ import { BagDrawer } from './BagDrawer';
 import { bag, useBag } from './bag';
 import { HeartIcon } from './HeartButton';
 import { LikePopup } from './LikePopup';
+import { CountryModal } from './CountryModal';
+import { countryName, currencyOf, flagOf, openCountryPicker, useCountry } from './market';
+import { hasStorefront } from './shopData';
 import { LOOKBOOK, useSaved } from './saved';
 
 const LEAN_NAV = [
@@ -25,6 +28,7 @@ export function LeanHeader() {
     const { isAuthenticated } = useAuth();
     const { count } = useBag();
     const { count: savedCount } = useSaved();
+    const country = useCountry();
     // Lookbook phase: no bag or log-in, just the visitor's own pieces
     const account = LOOKBOOK
         ? { to: '/profile', label: 'Your pieces' }
@@ -69,6 +73,17 @@ export function LeanHeader() {
                     >
                         {account.label}
                     </Link>
+                    {hasStorefront && (
+                        <button
+                            type="button"
+                            onClick={() => openCountryPicker(true)}
+                            className="flex items-center gap-1.5 px-4 md:px-5 border-l border-cream/15 hover:bg-plum transition-colors"
+                            aria-label={`Shipping to ${countryName(country)}, prices in ${currencyOf(country).code}. Change country`}
+                        >
+                            <span className="text-[19px] leading-none" aria-hidden="true">{flagOf(country)}</span>
+                            <Chevron />
+                        </button>
+                    )}
                     {LOOKBOOK ? (
                     <Link
                         to="/profile"
@@ -140,6 +155,23 @@ export function LeanHeader() {
                             </Link>
                         ))}
                     </nav>
+                    {hasStorefront && (
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setOpen(false);
+                                openCountryPicker(true);
+                            }}
+                            className="flex items-center justify-between px-5 py-4 border-b border-cream/15 text-left"
+                        >
+                            <span className="lean-label text-[11px]">Shipping to</span>
+                            <span className="flex items-center gap-2 text-[14px]">
+                                <span aria-hidden="true">{flagOf(country)}</span>
+                                {countryName(country)} · {currencyOf(country).symbol}
+                                <Chevron />
+                            </span>
+                        </button>
+                    )}
                     <Link to={account.to} className="px-5 py-4 border-b border-cream/15 lean-label text-[11px]">
                         {account.label}
                     </Link>
@@ -151,7 +183,17 @@ export function LeanHeader() {
             )}
         </header>
         {LOOKBOOK ? <LikePopup /> : <BagDrawer />}
+        <CountryModal />
         </>
+    );
+}
+
+// A fine down-pointing chevron, for the country button
+function Chevron() {
+    return (
+        <svg width="10" height="6" viewBox="0 0 10 6" fill="none" aria-hidden="true">
+            <path d="M0.5 0.75 5 5.25 9.5 0.75" stroke="currentColor" strokeWidth="1" />
+        </svg>
     );
 }
 

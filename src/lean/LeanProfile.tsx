@@ -5,7 +5,9 @@ import { Link } from 'react-router-dom';
 import { LeanHeader } from './LeanHeader';
 import { LeanFooter } from './LeanFooter';
 import { HeartButton } from './HeartButton';
-import { formatPrice, sized } from './shopData';
+import { formatPrice, sized, useCountryPrice } from './shopData';
+import { useCountry } from './market';
+import { piecePrice, priceNote, useFx } from './pricing';
 import { useContact, useSaved, type SavedPiece } from './saved';
 import { KeepPiecesCard } from './KeepPiecesCard';
 import './lean.css';
@@ -57,6 +59,13 @@ export function LeanProfile() {
 }
 
 function SavedCard({ p }: { p: SavedPiece }) {
+    // Saved in one currency; shown in the visitor's country price today
+    const country = useCountry();
+    const local = useCountryPrice(p.handle);
+    const fx = useFx();
+    const delivered = local && fx ? piecePrice(p.vendor, local.min, country, fx, p.handle) : null;
+    const price = delivered ? (delivered.available ? delivered.total : null) : local ? local.min : p.price;
+    const currency = local?.currency ?? p.currency;
     return (
         <li className="relative">
             <Link to={`/wardrobe/${p.handle}`} className="group block">
@@ -74,7 +83,8 @@ function SavedCard({ p }: { p: SavedPiece }) {
                 </div>
                 {p.vendor && <p className="lean-label text-[9px] mt-3 opacity-60">{p.vendor}</p>}
                 <p className="lean-display text-[16px] md:text-[19px] leading-snug mt-1 line-clamp-2">{p.title}</p>
-                {p.price != null && <p className="text-[13px] mt-1 opacity-80">{formatPrice(p.price, p.currency)}</p>}
+                {price != null && <p className="text-[13px] mt-1 opacity-80">{formatPrice(price, currency)}</p>}
+                {delivered && !delivered.available && <p className="text-[13px] mt-1 opacity-60">{priceNote(delivered, country)}</p>}
             </Link>
             <HeartButton piece={p} className="absolute right-2 top-2 h-9 w-9 rounded-full bg-[#F9F0DC]/85 backdrop-blur text-plum" size={18} />
         </li>

@@ -56,6 +56,7 @@ export function LeanFooter() {
                     <span className="flex gap-4">
                         <Link to="/terms" className="hover:opacity-70">Terms</Link>
                         <Link to="/privacy" className="hover:opacity-70">Privacy</Link>
+                        <Link to="/shipping-returns" className="hover:opacity-70">Shipping & returns</Link>
                     </span>
                 </div>
             </div>

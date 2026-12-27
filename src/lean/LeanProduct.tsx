@@ -9,8 +9,12 @@ import { LeanHeader } from './LeanHeader';
 import { LeanFooter } from './LeanFooter';
 import { PieceCard } from './PieceCard';
 import { bag } from './bag';
-import { formatPrice, sized, useProduct, useShopProducts, type ProductDetail } from './shopData';
+import { formatPrice, hasStorefront, sized, useProduct, useShopProducts, type ProductDetail } from './shopData';
 import { HeartButton } from './HeartButton';
+import { CountryPicker } from './CountryPicker';
+import { DDU_NOTICE, countryName, useCountry } from './market';
+import { POLICY_PATH, RETURN_DAYS, deliveryText, shipsFrom } from './delivery';
+import { UK_MINIMUM_NOTE, piecePrice, priceNote, useFx } from './pricing';
 import { LOOKBOOK, askToLike, useSaved } from './saved';
 import { brandByVendor, labelPath, type Brand } from './brands';
 import './lean.css';
@@ -91,8 +95,14 @@ function Piece({ product: p, currency }: { product: ProductDetail; currency: str
                 p.options.every((o) => o.name === name || p.choices[v.id]?.[o.name] === picked[o.name]),
         );
 
-    const price = variant ? Number(variant.price) : Number(p.variants[0]?.price);
-    const canBuy = !!variant?.availableForSale;
+    const country = useCountry();
+    const listPrice = variant ? Number(variant.price) : Number(p.variants[0]?.price);
+    // Delivered to the visitor's country: shipping, and VAT where we collect it
+    const fx = useFx();
+    const delivered = hasStorefront && fx && Number.isFinite(listPrice) ? piecePrice(p.vendor, listPrice, country, fx, p.handle) : null;
+    const unavailable = !!delivered && !delivered.available;
+    const price = delivered?.available ? delivered.total : listPrice;
+    const canBuy = !!variant?.availableForSale && !unavailable;
     const optionText = p.options.length && variant ? variant.title : null;
     const piece = {
         handle: p.handle,
@@ -107,7 +117,11 @@ function Piece({ product: p, currency }: { product: ProductDetail; currency: str
     const { isLiked } = useSaved();
     const liked = isLiked(p.handle);
 
-    const buttonText = !variant
+    const buttonText = unavailable
+        ? delivered?.reason === 'uk_minimum'
+            ? 'Not available in the UK yet'
+            : 'Not available in your country yet'
+        : !variant
         ? 'Choose an option'
         : !canBuy
           ? 'Sold out'
@@ -126,7 +140,7 @@ function Piece({ product: p, currency }: { product: ProductDetail; currency: str
             title: p.title,
             vendor: p.vendor,
             variantTitle: p.options.length ? variant.title : null,
-            price: Number(variant.price),
+            price: Number(variant.price), // Shopify's price; the bag applies the €150 rule per brand
             currency,
             image: p.images[0]?.url ?? null,
         });
@@ -155,7 +169,11 @@ function Piece({ product: p, currency }: { product: ProductDetail; currency: str
                             <h1 className="lean-display text-[32px] md:text-[44px] leading-[1.05] mt-3">{p.title}</h1>
                             <HeartButton piece={piece} size={24} className="shrink-0 h-11 w-11 -mr-2.5 mt-2 text-plum" />
                         </div>
-                        <p className="text-[18px] mt-3">{formatPrice(price, currency)}</p>
+                        {!unavailable && <p className="text-[18px] mt-3">{formatPrice(price, currency)}</p>}
+                        <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
+                            <CountryPicker />
+                            {delivered && <span className="text-[12px] opacity-60">{priceNote(delivered, country)}</span>}
+                        </div>
 
                         {p.options.map((o) => (
                             <fieldset key={o.name} className="mt-7">
@@ -201,7 +219,7 @@ function Piece({ product: p, currency }: { product: ProductDetail; currency: str
                         <p className="text-[13px] mt-3 opacity-70">
                             {LOOKBOOK
                                 ? 'We’re not selling just yet. Add it to your pieces and we’ll email you first when it’s yours to buy.'
-                                : 'Shipped by the designer. Shipping and duties are shown at checkout.'}
+                                : 'Shipped by the designer.'}
                         </p>
 
                         {details && (
@@ -212,8 +230,38 @@ function Piece({ product: p, currency }: { product: ProductDetail; currency: str
                                 <div className="lean-prose text-[15px] leading-relaxed pb-6 opacity-90" dangerouslySetInnerHTML={{ __html: details }} />
                             </details>
                         )}
+                        <details className={`lean-details border-t border-plum/15 ${details ? '' : 'mt-9'}`}>
+                            <summary className="flex items-center justify-between py-4 cursor-pointer lean-label text-[10px]">
+                                Delivery & returns <span className="lean-details-mark" aria-hidden="true" />
+                            </summary>
+                            <ul className="text-[15px] leading-relaxed pb-6 opacity-90 space-y-2">
+                                {unavailable ? (
+                                    <li>
+                                        {delivered?.reason === 'uk_minimum'
+                                            ? `${shipsFrom(p.vendor) ?? 'Shipped by the designer'}. ${UK_MINIMUM_NOTE}.`
+                                            : `Not shipping to ${countryName(country)} yet.`}
+                                    </li>
+                                ) : (
+                                    <li>
+                                        {[shipsFrom(p.vendor) ?? 'Shipped by the designer', deliveryText(p.vendor, country)?.toLowerCase()]
+                                            .filter(Boolean)
+                                            .join(' · ')}
+                                        {deliveryText(p.vendor, country) && ` to ${countryName(country)}`}. Tracking by email once it’s on its way.
+                                    </li>
+                                )}
+                                {delivered?.available && delivered.ddu && <li>{DDU_NOTICE}</li>}
+                                <li>
+                                    {RETURN_DAYS} days from delivery to return it, unworn with its tags. Return shipping is paid by you; faulty pieces are on the brand.
+                                </li>
+                                <li>
+                                    <Link to={POLICY_PATH} className="lean-underline">
+                                        Shipping & returns policy
+                                    </Link>
+                                </li>
+                            </ul>
+                        </details>
                         {p.vendor && (
-                            <div className={`${details ? '' : 'mt-9'} border-t border-b border-plum/15 py-4 flex items-center justify-between`}>
+                            <div className="border-t border-b border-plum/15 py-4 flex items-center justify-between">
                                 <span className="lean-label text-[10px]">The label</span>
                                 <Link to={labelPath(p.vendor)} state={{ back: true }} className="group inline-flex items-center gap-2 lean-display text-[16px]">
                                     <span className="lean-underline">Meet {p.vendor}</span> <Arrow />

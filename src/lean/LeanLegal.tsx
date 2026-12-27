@@ -1,5 +1,5 @@
 // lean/LeanLegal.tsx
-// One calm layout for the legal pages (Terms, Privacy, Waiting list terms):
+// One calm layout for the legal pages (Terms, Privacy, Shipping & returns, Waiting list terms):
 // a plum opening with the title and date, links between the three pages,
 // then numbered sections with a contents list that stays in view on desktop.
 // The wording lives in legalContent.ts.
@@ -14,6 +14,7 @@ import { Mused } from './Mused';
 const PAGES = [
     { to: '/terms', label: 'Terms' },
     { to: '/privacy', label: 'Privacy' },
+    { to: '/shipping-returns', label: 'Shipping & returns' },
     { to: '/waitlist-terms', label: 'Waiting list' },
 ];
 
@@ -131,6 +132,7 @@ const LINKS: Record<string, string> = {
     'Privacy Policy': '/privacy',
     'Waiting List Terms': '/waitlist-terms',
     'Terms & Conditions': '/terms',
+    'Shipping & Returns': '/shipping-returns',
 };
 const LINK_RE = new RegExp(`(${Object.keys(LINKS).map((k) => k.replace(/[.*+?^${}()|[\]\\&]/g, '\\$&')).join('|')})`, 'g');
 
