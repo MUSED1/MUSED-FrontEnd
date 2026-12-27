@@ -51,7 +51,7 @@ const describeLocation = (l: ShipsFrom) =>
 // European Union (one entry per country: Shopify needs a real country for the
 // address, and VAT differs by country).
 const regionNames = new Intl.DisplayNames(['en'], { type: 'region' });
-const EU_SHIPPING = ['AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'GR', 'HU', 'IE', 'IT', 'LV', 'LT', 'LU', 'MT', 'NL', 'PL', 'PT', 'RO', 'SK', 'SI', 'ES', 'SE'];
+const EU_SHIPPING = ['AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'GR', 'HU', 'IE', 'IT', 'LV', 'LT', 'LU', 'MT', 'NL', 'PL', 'PT', 'RO', 'SK', 'SI', 'ES', 'SE', 'MC'];
 const MAIN_COUNTRIES = [
     { code: 'GB', name: 'United Kingdom' },
     { code: 'US', name: 'United States' }
@@ -140,7 +140,7 @@ interface BrandShipping {
 interface Quote {
     diagnosis?: 'province' | 'address' | 'zone' | null;
     ratesExpected?: boolean;
-    // uk_minimum: UK parcel under £140. not_shipping: brand off for this country.
+    // uk_minimum: UK parcel of £135 or less. not_shipping: brand off for this country.
     // no_profile: brand has no shipping rules yet.
     blocked?: { vendor: string; reason: 'uk_minimum' | 'not_shipping' | 'no_profile'; message: string }[];
     brandShipping?: BrandShipping[];
@@ -288,7 +288,7 @@ export function ShopifyTest() {
     // Card prices are for the shipping country, or a guess until one is picked
     const [guessedCountry] = useState(guessCountry);
     const country = SHIP_TO.has(form.countryCode) ? form.countryCode : guessedCountry;
-    const [prices, setPrices] = useState<{ country: string; map: Record<string, DeliveredPrice> } | null>(null);
+    const [prices, setPrices] = useState<{ country: string; currency?: string; map: Record<string, DeliveredPrice> } | null>(null);
 
     useEffect(() => {
         if (!authLoading && !isAuthenticated) navigate('/login');
@@ -328,7 +328,7 @@ export function ShopifyTest() {
         axios
             .post(`${API_URL}/prices/delivered`, { country, items })
             .then(res => {
-                if (!cancelled) setPrices({ country, map: res.data.data.prices });
+                if (!cancelled) setPrices({ country, currency: res.data.data.currency, map: res.data.data.prices });
             })
             .catch(() => {
                 // Couldn't load: the cards fall back to the plain price
@@ -339,6 +339,8 @@ export function ShopifyTest() {
         };
     }, [products, country]);
     const priceMap = prices?.country === country ? prices.map : null;
+    // Delivered prices come in the customer's currency (EUR, GBP or USD)
+    const priceCurrency = (priceMap && prices?.currency) || currency;
     const pricesLoading = products.length > 0 && !priceMap;
     // What a cart line costs per piece, as on its card
     const shownPrice = (l: CartLine) => {
@@ -360,9 +362,12 @@ export function ShopifyTest() {
     const cartSubtotal = useMemo(
         () => cart.reduce((sum, l) => {
             const p = priceMap?.[l.variantId];
-            return sum + (p?.ok && p.total !== undefined ? p.total : l.price) * l.quantity;
+            if (p?.ok && p.total !== undefined) return sum + p.total * l.quantity;
+            // No delivered price: the plain price is in the shop's currency, so
+            // it can only be added when that's also the customer's
+            return priceCurrency === currency ? sum + l.price * l.quantity : sum;
         }, 0),
-        [cart, priceMap]
+        [cart, priceMap, priceCurrency, currency]
     );
     const allCartPriced = cart.length > 0 && cart.every(l => priceMap?.[l.variantId]?.ok);
 
@@ -592,6 +597,7 @@ export function ShopifyTest() {
                                                             preview={priceMap?.[selected.id]}
                                                             loading={pricesLoading}
                                                             money={money}
+                                                            currency={priceCurrency}
                                                         />
                                                     )}
                                                     {product.shipsFrom.length > 0 && (
@@ -649,7 +655,7 @@ export function ShopifyTest() {
                                                 <div className="min-w-0">
                                                     <p className="truncate text-plum-dark">{line.title}</p>
                                                     <p className="text-xs text-plum/50">
-                                                        {money(shownPrice(line))}
+                                                        {money(shownPrice(line), priceMap?.[line.variantId]?.ok ? priceCurrency : currency)}
                                                         {priceMap?.[line.variantId]?.ok && ' · delivery included'}
                                                     </p>
                                                     {(line.vendor || line.shipsFrom.length > 0) && (
@@ -688,7 +694,7 @@ export function ShopifyTest() {
                                         ))}
                                         <div className="flex justify-between border-t border-plum-dark/10 pt-3 text-sm text-plum-dark">
                                             <span>Estimated total</span>
-                                            <span>{money(cartSubtotal)}</span>
+                                            <span>{money(cartSubtotal, priceCurrency)}</span>
                                         </div>
                                         {allCartPriced && (
                                             <p className="text-xs text-plum/50">Delivery included. Get shipping rates below for the breakdown.</p>
@@ -865,7 +871,7 @@ export function ShopifyTest() {
                                                     <div className="flex justify-between text-xs text-plum/60"><span>Includes VAT</span><span>{money(quote.tax, quote.currency)}</span></div>
                                                 )}
                                                 {/* Pieces from one brand share one shipping: less than the card prices added up */}
-                                                {allCartPriced && form.countryCode && cartSubtotal - Number(quote.total) > 0.009 && (
+                                                {allCartPriced && form.countryCode && quote.currency === priceCurrency && cartSubtotal - Number(quote.total) > 0.009 && (
                                                     <p className="pt-1 text-xs text-plum/60">
                                                         Shipping is charged once per brand, so you pay {money(cartSubtotal - Number(quote.total), quote.currency)} less than the prices shown.
                                                     </p>
@@ -899,12 +905,14 @@ export function ShopifyTest() {
 // note on what's included. Falls back to the plain price when there's no
 // delivered price (still loading, brand doesn't ship there, no rules yet).
 function CardPrice({
-                       base, preview, loading, money,
+                       base, preview, loading, money, currency,
                    }: {
     base: number;
     preview?: DeliveredPrice;
     loading: boolean;
-    money: (amount: string | number) => string;
+    money: (amount: string | number, currency?: string) => string;
+    /** Currency of the delivered price (the plain price is in the shop's) */
+    currency: string;
 }) {
     if (loading) {
         return <p className="mt-0.5 text-sm text-plum/30">{money(base)}</p>;
@@ -924,7 +932,7 @@ function CardPrice({
         : preview.importFee ? 'Shipping & import fee included' : 'Shipping included';
     return (
         <>
-            <p className="mt-0.5 text-sm text-plum-dark">{money(preview.total)}</p>
+            <p className="mt-0.5 text-sm text-plum-dark">{money(preview.total, currency)}</p>
             <p className="text-[11px] text-plum/50">{included}</p>
             {preview.dutiesNotice && <p className="text-[11px] text-plum/40">Import duties paid on delivery</p>}
             {preview.ukMinimum && <p className="text-[11px] text-plum/40">{preview.message}</p>}
