@@ -152,7 +152,7 @@ export function BagDrawer() {
                             </div>
                             <CountryPicker className="mt-2" />
                             <p className="text-[12px] mt-1 opacity-60">
-                                {ok.some((p) => p.vatIncluded) ? 'Shipping and VAT included.' : 'Shipping included.'} Each label ships its own parcel.
+                                {ok.some((p) => p.vatIncluded) ? 'Shipping and VAT included.' : 'Shipping included.'} Each label sells its own pieces and ships its own parcel; MUSED is its agent.
                             </p>
                             <p className="text-[12px] mt-1 opacity-60">
                                 {RETURNS_SHORT}{' '}

@@ -9,7 +9,10 @@
 // Rules per market (decided with Eva, 21 Dec):
 //   EU, brand outside the EU, parcel up to €150 (without VAT): MUSED collects
 //     the country's VAT (IOSS) on the piece AND on shipping, plus the EU import
-//     fee (€3 per product + €2 per parcel, plus VAT). Nothing due on delivery.
+//     fee (€3 customs duty + €2 handling fee, both per item, plus VAT).
+//     Nothing due on delivery. "Item" is a line of the customs declaration
+//     (Regulations (EU) 2026/382 and 2026/2152): we count each different
+//     product as one, whatever the quantity.
 //   EU, brand outside the EU, over €150: DDU. Price without VAT + shipping.
 //   EU, brand inside the EU: no customs. Price with VAT (none if the brand is
 //     VAT-exempt) + shipping.
@@ -91,7 +94,7 @@ export const BRAND_RULES: Record<string, BrandRule> = {
 export const UK_MINIMUM_GBP = 135;
 /** Why a UK piece is hidden: the brand ships there, but the parcel is under the minimum */
 export const UK_MINIMUM_NOTE = `UK orders must be over £${UK_MINIMUM_GBP} per label for now`;
-const EU_IMPORT_FEE = { perProduct: 3, perParcel: 2 }; // euros, plus VAT
+const EU_IMPORT_FEE = { duty: 3, handling: 2 }; // euros per item, plus VAT
 
 /** Exchange rates as Shopify uses them: local currency per US dollar (without VAT), and euros per dollar */
 export type Fx = { local: number; eurPerUsd: number };
@@ -170,7 +173,7 @@ export function parcel(
             vatIncluded = true;
             shipping = ship * (1 + vat);
             const products = new Set(lines.map((l, i) => l.handle ?? String(i))).size;
-            importFee = toLocal(EU_IMPORT_FEE.perProduct * products + EU_IMPORT_FEE.perParcel, 'EUR') * (1 + vat);
+            importFee = toLocal((EU_IMPORT_FEE.duty + EU_IMPORT_FEE.handling) * products, 'EUR') * (1 + vat);
         }
     } else if (country === 'GB') {
         if (netGoods <= UK_MINIMUM_GBP) return { ...none, reason: 'uk_minimum' };
