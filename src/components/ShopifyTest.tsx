@@ -73,6 +73,32 @@ const COUNTRIES = (() => {
     return out.sort((x, y) => x.name.localeCompare(y.name));
 })();
 
+// The price a product card shows: the piece delivered to the chosen country
+// (piece + shipping + import fee, with VAT), from POST /api/prices/delivered.
+// The checkout breaks the same amount down.
+interface DeliveredPrice {
+    ok: boolean;
+    reason?: 'no_profile' | 'not_shipping';
+    total?: number;
+    product?: number;
+    shipping?: number;
+    importFee?: number;
+    freeShipping?: boolean;
+    dutiesNotice?: string | null;
+    ukMinimum?: boolean;
+    message?: string | null;
+}
+
+// Country to show prices for before the shopper picks one: the region in the
+// browser's language setting (es-MX -> MX), otherwise the US
+function guessCountry(): string {
+    for (const tag of navigator.languages ?? [navigator.language]) {
+        const region = tag?.split('-')[1];
+        if (region && /^[A-Za-z]{2}$/.test(region)) return region.toUpperCase();
+    }
+    return 'US';
+}
+
 interface Rate {
     handle: string;
     title: string;
@@ -219,6 +245,11 @@ export function ShopifyTest() {
     const [paying, setPaying] = useState(false);
     const [checkoutError, setCheckoutError] = useState('');
 
+    // Card prices are for the shipping country, or a guess until one is picked
+    const [guessedCountry] = useState(guessCountry);
+    const country = form.countryCode || guessedCountry;
+    const [prices, setPrices] = useState<{ country: string; map: Record<string, DeliveredPrice> } | null>(null);
+
     useEffect(() => {
         if (!authLoading && !isAuthenticated) navigate('/login');
     }, [authLoading, isAuthenticated, navigate]);
@@ -248,6 +279,33 @@ export function ShopifyTest() {
             .finally(() => setLoading(false));
     }, [isAuthenticated]);
 
+    // Delivered prices for every variant, again whenever the country changes.
+    // State only changes once the answer arrives; a newer country cancels it.
+    useEffect(() => {
+        if (!products.length || !country) return;
+        let cancelled = false;
+        const items = products.flatMap(p => p.variants.map(v => ({ id: v.id, vendor: p.vendor ?? '', price: Number(v.price) })));
+        axios
+            .post(`${API_URL}/prices/delivered`, { country, items })
+            .then(res => {
+                if (!cancelled) setPrices({ country, map: res.data.data.prices });
+            })
+            .catch(() => {
+                // Couldn't load: the cards fall back to the plain price
+                if (!cancelled) setPrices({ country, map: {} });
+            });
+        return () => {
+            cancelled = true;
+        };
+    }, [products, country]);
+    const priceMap = prices?.country === country ? prices.map : null;
+    const pricesLoading = products.length > 0 && !priceMap;
+    // What a cart line costs per piece, as on its card
+    const shownPrice = (l: CartLine) => {
+        const p = priceMap?.[l.variantId];
+        return p?.ok && p.total !== undefined ? p.total : l.price;
+    };
+
     const money = (amount: string | number, cur = currency) =>
         new Intl.NumberFormat(undefined, { style: 'currency', currency: cur }).format(Number(amount));
 
@@ -257,10 +315,16 @@ export function ShopifyTest() {
         setBrandServices({});
     };
 
+    // The card prices added up. Several pieces from one brand share one
+    // shipping, so checkout can come to less than this, never more.
     const cartSubtotal = useMemo(
-        () => cart.reduce((sum, l) => sum + l.price * l.quantity, 0),
-        [cart]
+        () => cart.reduce((sum, l) => {
+            const p = priceMap?.[l.variantId];
+            return sum + (p?.ok && p.total !== undefined ? p.total : l.price) * l.quantity;
+        }, 0),
+        [cart, priceMap]
     );
+    const allCartPriced = cart.length > 0 && cart.every(l => priceMap?.[l.variantId]?.ok);
 
     const addToCart = (product: Product) => {
         const variantId = variantChoice[product.id] || product.variants[0]?.id;
@@ -435,6 +499,23 @@ export function ShopifyTest() {
                     <div className="grid gap-8 lg:grid-cols-3">
                         {/* ── Products ── */}
                         <section className="lg:col-span-2">
+                            <label className="mb-5 flex flex-wrap items-center gap-2 text-sm text-plum/70">
+                                <span>Prices include delivery to</span>
+                                <select
+                                    value={country}
+                                    onChange={e => {
+                                        setForm(f => ({ ...f, countryCode: e.target.value }));
+                                        resetQuote();
+                                    }}
+                                    className="rounded-full border border-plum-dark/15 bg-white px-3 py-1.5 text-sm text-plum-dark focus:outline-none focus:ring-2 focus:ring-plum-dark/10"
+                                >
+                                    {COUNTRIES.map(c => (
+                                        <option key={c.code} value={c.code}>
+                                            {c.name}
+                                        </option>
+                                    ))}
+                                </select>
+                            </label>
                             {loading ? (
                                 <div className="py-16 text-center">
                                     <Loader2 className="mx-auto h-8 w-8 animate-spin text-plum-dark" />
@@ -469,9 +550,14 @@ export function ShopifyTest() {
                                                         </p>
                                                     )}
                                                     <h3 className="font-kaldera text-base text-plum-dark">{product.title}</h3>
-                                                    <p className="mt-0.5 text-sm text-plum/60">
-                                                        {selected ? money(selected.price) : ''}
-                                                    </p>
+                                                    {selected && (
+                                                        <CardPrice
+                                                            base={Number(selected.price)}
+                                                            preview={priceMap?.[selected.id]}
+                                                            loading={pricesLoading}
+                                                            money={money}
+                                                        />
+                                                    )}
                                                     {product.shipsFrom.length > 0 && (
                                                         <p className="mt-0.5 flex items-start gap-1 text-xs text-plum/50">
                                                             <MapPin size={12} className="mt-0.5 shrink-0" />
@@ -526,7 +612,10 @@ export function ShopifyTest() {
                                             <div key={line.variantId} className="flex items-center justify-between gap-3 text-sm">
                                                 <div className="min-w-0">
                                                     <p className="truncate text-plum-dark">{line.title}</p>
-                                                    <p className="text-xs text-plum/50">{money(line.price)}</p>
+                                                    <p className="text-xs text-plum/50">
+                                                        {money(shownPrice(line))}
+                                                        {priceMap?.[line.variantId]?.ok && ' · delivery included'}
+                                                    </p>
                                                     {(line.vendor || line.shipsFrom.length > 0) && (
                                                         <p className="text-xs text-plum/40">
                                                             {[line.vendor, line.shipsFrom.map(describeLocation).join(' / ')]
@@ -562,9 +651,12 @@ export function ShopifyTest() {
                                             </div>
                                         ))}
                                         <div className="flex justify-between border-t border-plum-dark/10 pt-3 text-sm text-plum-dark">
-                                            <span>Subtotal (estimate)</span>
+                                            <span>Estimated total</span>
                                             <span>{money(cartSubtotal)}</span>
                                         </div>
+                                        {allCartPriced && (
+                                            <p className="text-xs text-plum/50">Delivery included. Get shipping rates below for the breakdown.</p>
+                                        )}
                                     </div>
                                 )}
                             </div>
@@ -730,7 +822,7 @@ export function ShopifyTest() {
                                             ))}
 
                                             <div className="space-y-1 border-t border-plum-dark/10 pt-3 text-sm text-plum-dark">
-                                                <div className="flex justify-between"><span>Subtotal</span><span>{money(quote.subtotal, quote.currency)}</span></div>
+                                                <div className="flex justify-between"><span>Products</span><span>{money(quote.subtotal, quote.currency)}</span></div>
                                                 <div className="flex justify-between"><span>Shipping</span><span>{money(quote.shipping, quote.currency)}</span></div>
                                                 {Number(quote.importFees || 0) > 0 && (
                                                     <div className="flex justify-between"><span>EU import fees</span><span>{money(quote.importFees!, quote.currency)}</span></div>
@@ -739,6 +831,12 @@ export function ShopifyTest() {
                                                 {/* VAT is already inside the amounts above, so it's not added to the total */}
                                                 {Number(quote.tax) > 0 && (
                                                     <div className="flex justify-between text-xs text-plum/60"><span>Includes VAT</span><span>{money(quote.tax, quote.currency)}</span></div>
+                                                )}
+                                                {/* Pieces from one brand share one shipping: less than the card prices added up */}
+                                                {allCartPriced && form.countryCode && cartSubtotal - Number(quote.total) > 0.009 && (
+                                                    <p className="pt-1 text-xs text-plum/60">
+                                                        Shipping is charged once per brand, so you pay {money(cartSubtotal - Number(quote.total), quote.currency)} less than the prices shown.
+                                                    </p>
                                                 )}
                                             </div>
 
@@ -762,5 +860,42 @@ export function ShopifyTest() {
             </main>
             <Footer />
         </div>
+    );
+}
+
+// The price on a product card: delivered to the chosen country, with a short
+// note on what's included. Falls back to the plain price when there's no
+// delivered price (still loading, brand doesn't ship there, no rules yet).
+function CardPrice({
+                       base, preview, loading, money,
+                   }: {
+    base: number;
+    preview?: DeliveredPrice;
+    loading: boolean;
+    money: (amount: string | number) => string;
+}) {
+    if (loading) {
+        return <p className="mt-0.5 text-sm text-plum/30">{money(base)}</p>;
+    }
+    if (!preview?.ok || preview.total === undefined) {
+        return (
+            <>
+                <p className="mt-0.5 text-sm text-plum/60">{money(base)}</p>
+                <p className="text-[11px] text-plum/40">
+                    {preview?.reason === 'not_shipping' ? preview.message : 'Shipping calculated at checkout'}
+                </p>
+            </>
+        );
+    }
+    const included = preview.freeShipping
+        ? preview.importFee ? 'Free shipping · import fee included' : 'Free shipping'
+        : preview.importFee ? 'Shipping & import fee included' : 'Shipping included';
+    return (
+        <>
+            <p className="mt-0.5 text-sm text-plum-dark">{money(preview.total)}</p>
+            <p className="text-[11px] text-plum/50">{included}</p>
+            {preview.dutiesNotice && <p className="text-[11px] text-plum/40">Import duties paid on delivery</p>}
+            {preview.ukMinimum && <p className="text-[11px] text-plum/40">{preview.message}</p>}
+        </>
     );
 }
