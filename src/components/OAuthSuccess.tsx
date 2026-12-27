@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
+import { returnPath } from '../utils/returnPath';
 import { Header } from './Header';
 import { Footer } from './Footer';
 import { CheckCircle, XCircle } from 'lucide-react';
@@ -14,6 +15,8 @@ export function OAuthSuccess() {
     const [errorMessage, setErrorMessage] = useState<string>('');
 
     useEffect(() => {
+        // Read now: this can run twice, and checkout forgets it on arrival
+        const destination = returnPath() ?? '/profile';
         const handleOAuthCallback = async () => {
             const token = searchParams.get('token');
             const error = searchParams.get('error');
@@ -35,9 +38,9 @@ export function OAuthSuccess() {
 
                 if (result.success) {
                     setStatus('success');
-                    // Redirect to profile after 2 seconds
+                    // Back to where they were (checkout), or their profile, after 2 seconds
                     setTimeout(() => {
-                        navigate('/profile');
+                        navigate(destination);
                     }, 2000);
                 } else {
                     setStatus('error');

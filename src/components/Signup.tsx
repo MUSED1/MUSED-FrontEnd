@@ -1,6 +1,7 @@
 // components/Signup.tsx
 import React, { useState } from 'react';
 import { useAuth } from '../hooks/useAuth';
+import { returnPath } from '../utils/returnPath';
 import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { AuthImagePanel } from './AuthImagePanel';
 
@@ -34,7 +35,7 @@ export const Signup: React.FC = () => {
     };
 
     const getPostSignupDestination = (): string => {
-        const from = (location.state as any)?.from;
+        const from = (location.state as any)?.from || returnPath();
         if (from) return from;
         // The main "marketplace" right now is browsing brand storefronts,
         // not the old per-user listing form — send new users there.
