@@ -47,32 +47,37 @@ interface CartLine {
 const describeLocation = (l: ShipsFrom) =>
     [l.name, [l.city, l.countryCode].filter(Boolean).join(', ')].filter(Boolean).join(' · ');
 
-// Every ISO country the browser knows a name for, so shipping isn't tied to one country.
-const COUNTRIES = (() => {
-    const names = new Intl.DisplayNames(['en'], { type: 'region', fallback: 'none' });
-    const skip = new Set(['AC', 'CP', 'DG', 'EA', 'EU', 'EZ', 'IC', 'QO', 'TA', 'UN', 'XA', 'XB', 'ZZ']);
-    const out: { code: string; name: string }[] = [];
-    const seenNames = new Set<string>();
-    for (let a = 65; a <= 90; a++) {
-        for (let b = 65; b <= 90; b++) {
-            const code = String.fromCharCode(a, b);
-            if (skip.has(code)) continue;
-            try {
-                // Old aliases (e.g. DD → DE, BU → MM) canonicalize to a different
-                // code. Skip them so only the real ISO code is offered.
-                if (Intl.getCanonicalLocales(`und-${code}`)[0].split('-')[1] !== code) continue;
-                const name = names.of(code);
-                if (name && name !== code && !seenNames.has(name)) {
-                    seenNames.add(name);
-                    out.push({ code, name });
-                }
-            } catch {
-                /* not a region code */
-            }
-        }
-    }
-    return out.sort((x, y) => x.name.localeCompare(y.name));
-})();
+// The countries we ship to: the United Kingdom, the United States and the
+// European Union (one entry per country: Shopify needs a real country for the
+// address, and VAT differs by country).
+const regionNames = new Intl.DisplayNames(['en'], { type: 'region' });
+const EU_SHIPPING = ['AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'GR', 'HU', 'IE', 'IT', 'LV', 'LT', 'LU', 'MT', 'NL', 'PL', 'PT', 'RO', 'SK', 'SI', 'ES', 'SE'];
+const MAIN_COUNTRIES = [
+    { code: 'GB', name: 'United Kingdom' },
+    { code: 'US', name: 'United States' }
+];
+const EUROPE = EU_SHIPPING.map(code => ({ code, name: regionNames.of(code) || code })).sort((x, y) => x.name.localeCompare(y.name));
+const SHIP_TO = new Set([...MAIN_COUNTRIES, ...EUROPE].map(c => c.code));
+
+// The <option>s for a country picker: UK, US, then Europe as a group
+function CountryOptions() {
+    return (
+        <>
+            {MAIN_COUNTRIES.map(c => (
+                <option key={c.code} value={c.code}>
+                    {c.name}
+                </option>
+            ))}
+            <optgroup label="Europe">
+                {EUROPE.map(c => (
+                    <option key={c.code} value={c.code}>
+                        {c.name}
+                    </option>
+                ))}
+            </optgroup>
+        </>
+    );
+}
 
 // The price a product card shows: the piece delivered to the chosen country
 // (piece + shipping + import fee, with VAT), from POST /api/prices/delivered.
@@ -91,11 +96,12 @@ interface DeliveredPrice {
 }
 
 // Country to show prices for before the shopper picks one: the region in the
-// browser's language setting (es-MX -> MX), otherwise the US
+// browser's language setting (en-GB -> GB, fr-FR -> FR) if we ship there,
+// otherwise the US
 function guessCountry(): string {
     for (const tag of navigator.languages ?? [navigator.language]) {
-        const region = tag?.split('-')[1];
-        if (region && /^[A-Za-z]{2}$/.test(region)) return region.toUpperCase();
+        const region = tag?.split('-')[1]?.toUpperCase();
+        if (region && SHIP_TO.has(region)) return region;
     }
     return 'US';
 }
@@ -268,7 +274,7 @@ export function ShopifyTest() {
     // Start from the country the shop prices were shown for
     const [form, setForm] = useState(() => ({
         ...emptyForm,
-        countryCode: COUNTRIES.some(c => c.code === getCountry()) ? getCountry() : emptyForm.countryCode
+        countryCode: SHIP_TO.has(getCountry()) ? getCountry() : emptyForm.countryCode
     }));
 
     const [quote, setQuote] = useState<Quote | null>(null);
@@ -281,7 +287,7 @@ export function ShopifyTest() {
 
     // Card prices are for the shipping country, or a guess until one is picked
     const [guessedCountry] = useState(guessCountry);
-    const country = form.countryCode || guessedCountry;
+    const country = SHIP_TO.has(form.countryCode) ? form.countryCode : guessedCountry;
     const [prices, setPrices] = useState<{ country: string; map: Record<string, DeliveredPrice> } | null>(null);
 
     useEffect(() => {
@@ -437,7 +443,7 @@ export function ShopifyTest() {
         form.address1.trim() &&
         form.city.trim() &&
         form.zip.trim() &&
-        form.countryCode.trim().length === 2;
+        SHIP_TO.has(form.countryCode);
 
     // Prices the cart for the address. Call without a handle to list the
     // shipping options, and again with a handle to price a chosen option.
@@ -543,11 +549,7 @@ export function ShopifyTest() {
                                     }}
                                     className="rounded-full border border-plum-dark/15 bg-white px-3 py-1.5 text-sm text-plum-dark focus:outline-none focus:ring-2 focus:ring-plum-dark/10"
                                 >
-                                    {COUNTRIES.map(c => (
-                                        <option key={c.code} value={c.code}>
-                                            {c.name}
-                                        </option>
-                                    ))}
+                                    <CountryOptions />
                                 </select>
                             </label>
                             {loading ? (
@@ -715,11 +717,7 @@ export function ShopifyTest() {
                                     <input name="provinceCode" value={form.provinceCode} onChange={handleField} placeholder="State / province (code or name), e.g. CA, DF, Ontario" className={inputClasses} />
                                     <select name="countryCode" value={form.countryCode} onChange={handleField} className={inputClasses}>
                                         <option value="">Country…</option>
-                                        {COUNTRIES.map(c => (
-                                            <option key={c.code} value={c.code}>
-                                                {c.name}
-                                            </option>
-                                        ))}
+                                        <CountryOptions />
                                     </select>
 
                                     <button

@@ -4,6 +4,7 @@ import { useCallback, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { MusedLogo } from './MusedLogo';
 import { JoinPopup } from './JoinPopup';
+import { openCookieSettings } from './consent';
 
 const COLUMNS = [
     { title: 'Wardrobe', links: [{ to: '/wardrobe', label: 'All pieces' }, { to: '/labels', label: 'The labels' }] },
@@ -57,6 +58,7 @@ export function LeanFooter() {
                         <Link to="/terms" className="hover:opacity-70">Terms</Link>
                         <Link to="/privacy" className="hover:opacity-70">Privacy</Link>
                         <Link to="/shipping-returns" className="hover:opacity-70">Shipping & returns</Link>
+                        <button type="button" onClick={openCookieSettings} className="hover:opacity-70">Cookie settings</button>
                     </span>
                 </div>
             </div>

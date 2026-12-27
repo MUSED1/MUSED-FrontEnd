@@ -6,6 +6,9 @@ import { AuthProvider } from './context'
 // import { Hero } from './components/Hero'
 // import { BrandStory } from './components/BrandStory'
 import { AdminLikes } from './lean/AdminLikes';
+// Google Analytics (via Tag Manager) loads only after the visitor clicks Accept
+import { GoogleAnalytics } from './lean/GoogleAnalytics'
+import { CookieBanner } from './lean/CookieBanner'
 import { MusedLanding } from './components/MusedLanding'
 // import { JoinWsb } from './components/JoinWsb.tsx'
 // import { HowItWorks } from './components/HowItWorks.tsx'
@@ -137,6 +140,8 @@ export function App() {
         <AuthProvider>
             <Router>
                 <ScrollToTop />
+                <GoogleAnalytics />
+                <CookieBanner />
                 <Suspense fallback={<div className="min-h-screen" />}>
                     <Routes>
                         <Route path="/" element={<LeanHome />} />
