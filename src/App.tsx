@@ -51,6 +51,7 @@ const EventDetail = lazy(() => import('./components/EventDetail').then(m => ({ d
 // import { ThePics } from './components/ThePics'
 // import { FAQ } from './components/FAQ'
 // import { Reachout } from './components/Reachout'
+const LeanCheckout = lazy(() => import('./lean/LeanCheckout').then(m => ({ default: m.LeanCheckout })))
 const Login = lazy(() => import('./components/Login').then(m => ({ default: m.Login })))
 const Signup = lazy(() => import('./components/Signup').then(m => ({ default: m.Signup })))
 const MyUploads = lazy(() => import('./components/MyUploads').then(m => ({ default: m.MyUploads })))
@@ -216,6 +217,8 @@ export function App() {
                         <Route path="/shop" element={<ShopRedirect />} />
                         <Route path="/shop/:handle" element={<ShopRedirect />} />
                         <Route path="/shipping-estimate" element={<ShippingEstimate />} />
+                        {/* Opens with sales (LOOKBOOK in lean/saved.ts) */}
+                        <Route path="/checkout" element={LOOKBOOK ? <Navigate to="/wardrobe" replace /> : <LeanCheckout />} />
                         <Route path="/shopify-test" element={<ShopifyTest />} />
                         <Route path="/order-confirmation/:ref" element={<ShopifyOrderConfirmation />} />
                         <Route path="/admin/likes" element={<AdminLikes />} />

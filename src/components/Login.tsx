@@ -1,6 +1,7 @@
 // components/Login.tsx
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../hooks/useAuth';
+import { returnPath } from '../utils/returnPath';
 import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { AuthImagePanel } from './AuthImagePanel';
 
@@ -21,7 +22,7 @@ export const Login: React.FC = () => {
     const navigate = useNavigate();
     const location = useLocation();
 
-    const from = (location.state as any)?.from || '/';
+    const from = (location.state as any)?.from || returnPath() || '/';
     const redirectMessage = (location.state as any)?.message;
 
     useEffect(() => {

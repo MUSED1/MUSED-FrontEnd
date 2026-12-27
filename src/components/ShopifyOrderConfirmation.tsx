@@ -13,6 +13,7 @@ import { CheckCircle2, CreditCard, Loader2, RefreshCw } from 'lucide-react';
 import { Header } from './Header';
 import { Footer } from './Footer';
 import { useAuth } from '../hooks/useAuth';
+import { clearPaidOrder } from '../lean/checkout';
 import { ShopifyOrderCard, type ShopOrder } from './ShopifyOrderCard';
 
 const API_URL = import.meta.env.VITE_API_URL?.replace('/auth', '') || 'https://mused-backend.onrender.com/api';
@@ -42,6 +43,7 @@ export function ShopifyOrderConfirmation() {
             });
             setOrder(res.data.data);
             setError('');
+            if (res.data.data.status === 'paid') clearPaidOrder(res.data.data);
             return res.data.data as ShopOrder;
         } catch (err) {
             if (axios.isAxiosError(err) && err.response?.status === 404) {

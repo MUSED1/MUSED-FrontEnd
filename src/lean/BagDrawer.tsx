@@ -3,7 +3,7 @@
 // quantity, the subtotal, and checkout. Opens after "Add to bag" and from
 // the header. Closes on Escape or a tap outside.
 import { useEffect, useMemo } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { bag, useBag } from './bag';
 import { formatPrice, sized } from './shopData';
 import { CountryPicker } from './CountryPicker';
@@ -14,6 +14,7 @@ import { UK_MINIMUM_GBP, parcel, useFx, type Parcel } from './pricing';
 export function BagDrawer() {
     const { lines, open, currency, count } = useBag();
     const country = useCountry();
+    const navigate = useNavigate();
     // One parcel per brand: shipping counted once, VAT and fees as at checkout
     const fx = useFx();
     const parcels = useMemo(() => {
@@ -174,12 +175,15 @@ export function BagDrawer() {
                             )}
                             <button
                                 type="button"
-                                disabled
-                                className="group lean-btn lean-btn-solid w-full justify-between mt-5 py-4 disabled:opacity-60 disabled:cursor-not-allowed"
+                                disabled={blocked.length > 0}
+                                onClick={() => {
+                                    bag.close();
+                                    navigate('/checkout');
+                                }}
+                                className="group lean-btn lean-btn-solid w-full justify-center mt-5 py-4 disabled:opacity-60 disabled:cursor-not-allowed"
                                 tabIndex={open ? 0 : -1}
                             >
-                                <span>Checkout</span>
-                                <span className="lean-label text-[9px] not-italic">Opens at launch</span>
+                                Checkout
                             </button>
                         </div>
                     </>

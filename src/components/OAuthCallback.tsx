@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
+import { returnPath } from '../utils/returnPath';
 
 export const OAuthCallback = () => {
     const [searchParams] = useSearchParams();
@@ -10,6 +11,8 @@ export const OAuthCallback = () => {
     const [error, setError] = useState<string | null>(null);
 
     useEffect(() => {
+        // Read now: this can run twice, and checkout forgets it on arrival
+        const destination = returnPath() ?? '/profile';
         const handleOAuthCallback = async () => {
             const token = searchParams.get('token');
             const userStr = searchParams.get('user');
@@ -28,8 +31,8 @@ export const OAuthCallback = () => {
                 const result = await loginWithToken(token);
 
                 if (result.success) {
-                    console.log('✅ OAuth login successful, redirecting to profile');
-                    navigate('/profile', { replace: true });
+                    console.log('✅ OAuth login successful, redirecting');
+                    navigate(destination, { replace: true });
                 } else {
                     console.error('❌ OAuth login failed:', result.error);
                     setError(result.error || 'Login failed');
