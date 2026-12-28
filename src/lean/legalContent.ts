@@ -29,7 +29,7 @@ export interface LegalPage {
 
 const TERMS: LegalPage = {
     title: 'Terms & Conditions',
-    updated: '27 December 2026',
+    updated: '28 December 2026',
     intro:
         'The ground rules for using mused852.com and coming to our evenings, written as plainly as we could. By using the site, you agree to them.',
     sections: [
@@ -84,14 +84,14 @@ const TERMS: LegalPage = {
             id: 'buying',
             title: 'When sales open',
             body: [
-                'Pieces will be sold by the independent brands on MUSED and shipped by them. MUSED is each brand’s agent, not the seller:',
+                'We choose pieces from independent brands and sell them to you ourselves. MUSED 852 LLC is the seller:',
                 {
                     list: [
-                        'When you buy a piece, your contract of sale is with the brand. We will show you who the brand is before you pay and in your order confirmation.',
-                        'We present the pieces, take your order and collect your payment on the brand’s behalf. Paying us counts as paying the brand.',
-                        'If you buy from several brands at once, you have a separate contract with each of them.',
-                        'We look after customer service, returns and refunds for every brand, so you only ever need to write to us at info@mused852.com.',
-                        'The brand is responsible to you for the piece and its delivery. We are responsible for our own service and for anything the law requires of us directly.',
+                        'When you buy a piece, your contract of sale is with MUSED 852 LLC, even though the brand designed it and ships it for us.',
+                        'You pay us, and MUSED 852 appears on your receipt and card statement.',
+                        'Your order is a request to buy. It is accepted when we email you to confirm it. If we cannot supply a piece after you have paid, we will tell you and refund you in full.',
+                        'If you buy pieces from several brands at once, you have one order with us, and it may arrive in several parcels.',
+                        'We are responsible to you for the piece, its delivery, returns and refunds. Write to us at info@mused852.com: you never need to contact the brand.',
                     ],
                 },
                 'Prices, shipping, duties and payment will be set out clearly at checkout, and delivery and returns are explained in our Shipping & Returns policy.',
@@ -180,7 +180,7 @@ const TERMS: LegalPage = {
 
 const PRIVACY: LegalPage = {
     title: 'Privacy Policy',
-    updated: '27 December 2026',
+    updated: '28 December 2026',
     intro:
         'What we collect when you use mused852.com, why, and what you can ask of us. We keep it to what we need, and we never sell your information.',
     sections: [
@@ -241,7 +241,7 @@ const PRIVACY: LegalPage = {
                 {
                     list: [
                         'service providers that help us run MUSED, such as website hosting, our servers, image hosting, our online store, payments, email delivery and, if you accept it, analytics, who may only use it to provide their service to us;',
-                        'a brand, only when you agree or when you buy from it. The brand is the seller, so we give it your name, delivery address, contact details and order, and any return or complaint. It uses them to send your order, handle returns and meet its legal obligations;',
+                        'a brand, only when you agree or when you buy one of its pieces. We are the seller, and the brand ships for us, so we give it your name, delivery address, the contact details the carrier needs, your order, and any return or complaint. It uses them to send your order, handle returns and meet its legal obligations;',
                         'authorities, when the law requires it.',
                     ],
                 },
