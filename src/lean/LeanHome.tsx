@@ -47,9 +47,9 @@ export function LeanHome() {
                         <HeroLogo className="hidden md:inline-flex text-[64px] lg:text-[76px] mb-8" />
                         <div className="lean-fade">
                         <h1 className="lean-display text-[52px] md:text-[84px] lg:text-[104px] leading-[0.92]">
-                            Curated
+                            The Curated
                             <br />
-                            Marketplace
+                            Wardrobe
                         </h1>
                         <p className="lean-display text-[22px] md:text-[30px] mt-4 opacity-95">Source your best finds.</p>
                         <p className="text-[14px] md:text-[15px] leading-relaxed mt-4 max-w-sm opacity-75 [text-wrap:pretty]">
@@ -98,7 +98,7 @@ export function LeanHome() {
                                 <Mused /> was born from a simple belief: those who make the fashion industry shine and those who give it value deserve a seat at the same table.
                             </p>
                             <p className="text-[16px] md:text-[17px] leading-relaxed mt-6 opacity-85 max-w-lg">
-                                A curated marketplace and community, built on the idea that sourcing uniqueness should be easier and fashion should feel more personal.
+                                A curated store and community, built on the idea that sourcing uniqueness should be easier and fashion should feel more personal.
                             </p>
                             <p className="text-[16px] md:text-[17px] leading-relaxed mt-6 opacity-85">From Hong Kong to New York, and now London.</p>
                             <p className="lean-display text-[16px] md:text-[17px] leading-relaxed mt-1">

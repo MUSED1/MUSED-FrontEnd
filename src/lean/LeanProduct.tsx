@@ -219,7 +219,7 @@ function Piece({ product: p, currency }: { product: ProductDetail; currency: str
                         <p className="text-[13px] mt-3 opacity-70">
                             {LOOKBOOK
                                 ? 'We’re not selling just yet. Add it to your pieces and we’ll email you first when it’s yours to buy.'
-                                : `Sold and shipped by ${p.vendor || 'the designer'}. MUSED is its agent.`}
+                                : `Designed and shipped by ${p.vendor || 'the designer'}. Sold by MUSED 852 LLC.`}
                         </p>
 
                         {details && (
@@ -251,7 +251,7 @@ function Piece({ product: p, currency }: { product: ProductDetail; currency: str
                                 )}
                                 {delivered?.available && delivered.ddu && <li>{DDU_NOTICE}</li>}
                                 <li>
-                                    {RETURN_DAYS} days from delivery to return it, unworn. Return shipping is paid by you; faulty pieces are on the brand.
+                                    {RETURN_DAYS} days from delivery to return it, unworn. Return shipping is paid by you; faulty pieces are on us.
                                 </li>
                                 <li>
                                     <Link to={POLICY_PATH} className="lean-underline">

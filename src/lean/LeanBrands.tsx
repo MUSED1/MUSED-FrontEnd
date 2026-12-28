@@ -35,7 +35,7 @@ const GIVES = [
 const STEPS = [
     { n: '01', title: 'Tell us about your brand', body: "What you create, where you're based, and the story behind your brand." },
     { n: '02', title: "Let's explore the possibilities", body: "We'll personally reach out to discuss how MUSED can support your brand and what working together could look like." },
-    { n: '03', title: 'Your storefront goes live', body: "We'll get your storefront ready and welcome your pieces into the MUSED wardrobe." },
+    { n: '03', title: 'Your collection goes live', body: "We'll get your collection ready and welcome your pieces into the MUSED wardrobe." },
 ];
 
 export function LeanBrands() {
@@ -99,7 +99,7 @@ export function LeanBrands() {
             {/* ── What MUSED gives a brand (on computer each section below is the height of How it works) ── */}
             <section className="md:min-h-[486px] flex flex-col justify-center mx-auto max-w-[1400px] px-5 md:px-6 py-11 md:py-16">
                 <p className="lean-label text-[10px] opacity-60">What we offer</p>
-                <h2 className="lean-display text-[38px] md:text-[48px] leading-[1.04] mt-3 max-w-2xl">More than just a marketplace.</h2>
+                <h2 className="lean-display text-[38px] md:text-[48px] leading-[1.04] mt-3 max-w-2xl">More than just a stockist.</h2>
                 <ul className="mt-8 md:mt-10 grid md:grid-cols-3 border-t md:border-t-0 border-plum/15">
                     {GIVES.map((g) => (
                         <li key={g.n} className="border-b md:border-b-0 border-plum/15 py-8 md:py-2 md:px-10 md:border-l md:first:border-l-0 md:first:pl-0 md:last:pr-0">

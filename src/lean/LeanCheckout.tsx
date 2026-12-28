@@ -236,7 +236,7 @@ export function LeanCheckout() {
                                     <li key={l.variantId} className="flex gap-4 py-4">
                                         {l.image && <img src={sized(l.image, 200)} alt="" className="w-16 aspect-[3/4] object-cover bg-[#F5F2ED]" />}
                                         <div className="min-w-0 flex-1">
-                                            {l.vendor && <p className="lean-label text-[9px] opacity-60">Sold by {l.vendor}</p>}
+                                            {l.vendor && <p className="lean-label text-[9px] opacity-60">Designed by {l.vendor}</p>}
                                             <p className="lean-display text-[17px] leading-snug mt-0.5">{l.title}</p>
                                             <p className="text-[13px] opacity-70 mt-0.5">{[l.variantTitle, `Quantity ${l.quantity}`].filter(Boolean).join(' · ')}</p>
                                             {lineBlocked(l.variantId) && <p role="alert" className="text-[13px] mt-1 font-bold">{lineBlocked(l.variantId)?.message}</p>}
@@ -296,7 +296,7 @@ export function LeanCheckout() {
                             )}
                             {error && <p role="alert" className="text-[14px] mt-4 font-bold">{error}</p>}
                             <p className="text-[13px] mt-5 opacity-75 leading-relaxed">
-                                Each label sells its own pieces; MUSED is its agent. By paying you accept our{' '}
+                                Your contract is with MUSED 852 LLC. Your pieces are shipped for us by the brands that made them. By paying you accept our{' '}
                                 <Link to="/terms" className="underline underline-offset-2">Terms</Link>. {RETURNS_SHORT}{' '}
                                 <Link to={POLICY_PATH} className="underline underline-offset-2">Shipping &amp; returns</Link>
                             </p>
